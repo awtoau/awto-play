@@ -132,6 +132,7 @@ playwrong --status | --stop
 | `--shot PATH` | also save a PNG. Several urls give `name-0.png`, `name-1.png`, … |
 | `--json` | `{text, title, url, challenge, partial}` per page |
 | `--no-solve` / `--tries N` | don't auto-clear Cloudflare / max solve iterations (default 20) |
+| `--dismiss-cookies` | best-effort click of a cookie-consent banner (OneTrust, Cookiebot, generic "Accept all") |
 | `--profile NAME` | persistent profile; each name gets its own engine on a stable port |
 | `--agent NAME` | how this caller is labelled in `--tabs` (default: guessed; `PLAYWRONG_AGENT`) |
 | `--tabs` | list every open tab with its owner |
@@ -154,6 +155,7 @@ python engine/client.py read --links              # the page as text, hrefs kept
 python engine/client.py click 640 360             # CDP input, viewport CSS pixels
 python engine/client.py shot page.png
 python engine/client.py solvecf                   # clear a Turnstile challenge
+python engine/client.py dismiss_cookies           # best-effort click of a cookie-consent banner
 python engine/client.py cdp Page.getLayoutMetrics # raw CDP on the CLI's tab
 python engine/client.py closetab                  # done: close the CLI's tab
 ```
@@ -173,7 +175,7 @@ print(page["text"])
 
 | Function | Returns |
 |---|---|
-| `capture(url, mode=, max_chars=, solve=, shot=, no_js=, profile=)` | `{text, title, url, challenge, partial, b64?}`: one page in its own tab |
+| `capture(url, mode=, max_chars=, solve=, shot=, no_js=, profile=, dismiss_cookies=)` | `{text, title, url, challenge, partial, b64?}`: one page in its own tab |
 | `fetch_many(urls, concurrency=8)` | a **generator**: pages in completion order |
 | `prefetch(urls, concurrency=, timeout=)` → `poll(job)` → `collect(job, wait=)` | job id → counts → ready pages, each delivered once |
 | `search(query, max_results=)` | a list of `{title, url}`; its `.engine` is `"brave"` when DuckDuckGo blocked |
@@ -315,6 +317,7 @@ own Xvfb (`PH_DISPLAY=xvfb`); pass `--headed` to watch. Every test prints a pass
 | `scripts/rank_test.py` | `crawl.rank` offline, then a ranked crawl on a local site (#2) |
 | `scripts/crawl_stall_test.py` | a crawl survives a page that blows the memory cap; the watchdog cuts a stuck batch (#27) |
 | `scripts/download_latency.py` | time-to-headers and read gaps on real downloads: the source of `download()`'s timeouts (#30) |
+| `scripts/ph_waterfall.py` | network waterfall + outlier detection + Cloudflare cache-status summary for one page, via the `capture` op |
 | `scripts/op_latency.py` | per-op duration percentiles from the engine log: the source of the tab timeouts (#29) |
 | `scripts/engine_inspect.py` | read-only heap probe of a running engine (`sys.remote_exec`) |
 | `scripts/cleanup_orphans.py` | finds browsers left by a dead engine; only engine/playwrong profiles can match |

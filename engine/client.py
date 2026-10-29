@@ -12,6 +12,7 @@ kept across invocations, so it never touches another agent's page.
   client.py shot [path]            # PNG, default tmp/shot.png
   client.py passed                 # is the page past the challenge?
   client.py solvecf [tries]        # clear a Turnstile challenge
+  client.py dismiss_cookies        # best-effort click of a cookie-consent banner
   client.py cookies | clearcookies # clearcookies wipes the SHARED session
   client.py tabs | closetab | closeextra   # closetab: the CLI's own tab
   client.py cdp                    # the shared browser's CDP endpoint
@@ -43,7 +44,8 @@ def _note(m): print(f"… {m}", file=sys.stderr, flush=True)
 # The CLI's own tab, kept across invocations, so it never drives another agent's page. The owner
 # label carries no pid, so closeextra never sweeps it as an orphan.
 TAG, OWNER = "client", "client@cli"
-DRIVING = {"goto", "text", "shot", "js", "click", "move", "key", "solve", "window", "cdp"}
+DRIVING = {"goto", "text", "shot", "js", "click", "move", "key", "solve", "window", "cdp",
+          "dismiss_cookies"}
 
 def call(op, **a):
     """One engine op, engine and Chrome started if down. Driving ops act on the CLI's own tab.
@@ -93,6 +95,7 @@ def main(av):
     elif op=="closeextra": print(call("closeextra"))
     elif op=="cookies": print(json.dumps(call("cookies")["cookies"], indent=2))
     elif op=="solvecf": print(call("solve", tries=int(av[1]) if len(av)>1 else 30))
+    elif op=="dismiss_cookies": print(call("dismiss_cookies"))
     elif op=="cdp":
         args = [x for x in av[1:] if x != "--browser"]
         # body=: "method"/"params" collide with call()'s own parameters

@@ -4,8 +4,9 @@ Raw CDP (engine/cdp.py), not Playwright: Playwright is the Turnstile tell (Cloud
 dead challenge that never resolves). One browser does everything — clear Turnstile, capture pages,
 feed the viz screenshots — so there is no second browser and no orphan windows.
 
-Control port (POST JSON): goto{url} solve{tries} text shot js{expr} cookies clearcookies
-                          newtab closetab closeextra tabs cdp window move click key shutdown
+Control port (POST JSON): goto{url} solve{tries} dismiss_cookies capture{url} text shot js{expr}
+                          cookies clearcookies newtab closetab closeextra tabs cdp window move click
+                          key shutdown
 GET: /status /tabs /viz /frame /markers ; POST /setmarkers
 
 You do not need to run this by hand — engine/connect.py starts it on demand. To run it in the
@@ -258,6 +259,38 @@ LOAD_WAIT = 5.0
 # Solve loop: look for the checkbox (a page shows it within ~2 s); after a click, Turnstile verifies
 # and reloads (~3 s); between tries. A try is ~8 s worst case, which connect.solve_timeout() assumes.
 FIND_TIMEOUT, AFTER_CLICK, SOLVE_PAUSE = 3.0, 4.0, 1.0
+# `capture` op: before AND after a possible solve, let the network settle (async tags, late beacons).
+# Same SETTLE as `goto` uses post-navigate; doubled here because capture also waits out a solve.
+CAPTURE_SETTLE = SETTLE
+# Cookie banners don't fight back like Turnstile: a couple of short attempts is enough.
+COOKIE_TRIES, COOKIE_SETTLE = 3, 0.5
+
+# Best-effort, near-universal patterns only (not exhaustive). Checked in isolated world via
+# querySelector + innerText, main frame only — banners don't live in OOPIFs like Turnstile does.
+DISMISS_COOKIES_JS = """(() => {
+  const sel = document.querySelector('#onetrust-accept-btn-handler')
+    || document.querySelector('#CybotCookiebotDialogBodyLevelButtonLevelOptinAllowAll');
+  if (sel) { sel.click(); return true; }
+  const re = /^(accept all|accept|i agree|allow all)$/i;
+  for (const b of document.querySelectorAll('button, a[role="button"]')) {
+    const txt = (b.innerText || '').trim();
+    if (re.test(txt)) { b.click(); return true; }
+  }
+  return false;
+})()"""
+
+# Pulls paint timing, nav timing and resource entries for the `capture` op's vitals.
+CAPTURE_VITALS_JS = """(() => {
+  const out = { paint: {}, resources: [] };
+  for (const p of performance.getEntriesByType("paint")) out.paint[p.name] = Math.round(p.startTime);
+  const nav = performance.getEntriesByType("navigation")[0];
+  if (nav) out.nav = { ttfb: Math.round(nav.responseStart), dcl: Math.round(nav.domContentLoadedEventEnd),
+                        load: Math.round(nav.loadEventEnd) };
+  out.resources = performance.getEntriesByType("resource").map(r => ({
+    name: r.name, type: r.initiatorType, dur: Math.round(r.duration),
+    blocking: r.renderBlockingStatus, transfer: r.transferSize }));
+  return out;
+})()"""
 # closeTarget is acked before teardown (ms); past this a tab is reported still open.
 CLOSE_SETTLE = 2.0
 # A prefetch job nobody polled for this long belongs to a dead client: 20x the default per-url timeout.
@@ -707,6 +740,61 @@ class ND:
         return {"title": title, "url": await self._href(t), "requested": url,
                 "ready_state": state}
 
+    async def _capture(self, url, tab=None, tries=20, settle=None):
+        """HAR-ish network entries + web-vitals for one navigation, in an existing (reused) tab.
+        - Network.setCacheDisabled forces a real cold round-trip, not a browser-cache hit — the
+          whole point of this op over plain `goto`+`js`.
+        - Clears a Turnstile challenge inline (same loop as `solve`) before reading vitals.
+        """
+        t = await self._tab(tab)
+        settle = CAPTURE_SETTLE if settle is None else settle
+        reqs = {}
+        def on_sent(p):
+            reqs[p["requestId"]] = {"url": p["request"]["url"], "type": p.get("type"),
+                                    "start": p["timestamp"], "initiator": (p.get("initiator") or {}).get("type")}
+        def on_resp(p):
+            r = reqs.get(p["requestId"])
+            if r:
+                resp = p["response"]
+                r.update(status=resp.get("status"), mime=resp.get("mimeType"),
+                         cf=(resp.get("headers") or {}).get("cf-cache-status"),
+                         render_blocking=resp.get("renderBlockingStatus"), ip=resp.get("remoteIPAddress"))
+        def on_done(p):
+            r = reqs.get(p["requestId"])
+            if r:
+                r["bytes"] = p.get("encodedDataLength")
+        def on_failed(p):
+            r = reqs.get(p["requestId"])
+            if r:
+                r["failed"] = p.get("errorText")
+        for method, cb in (("Network.requestWillBeSent", on_sent), ("Network.responseReceived", on_resp),
+                           ("Network.loadingFinished", on_done), ("Network.loadingFailed", on_failed)):
+            t.on(method, cb)
+        try:
+            await t.send("Network.enable")
+            await t.send("Network.setCacheDisabled", {"cacheDisabled": True})
+            await t.navigate(url)
+            await asyncio.sleep(settle)
+            if connect.title_is_challenge(await t.evaluate("document.title", isolated=True),
+                                          await t.content()):
+                await self._solve_on(t, tries)
+            await asyncio.sleep(settle)
+            vitals = await t.evaluate(CAPTURE_VITALS_JS, isolated=True) or {}
+            title = strip_owner(await t.evaluate("document.title", isolated=True))
+        finally:
+            for method, cb in (("Network.requestWillBeSent", on_sent), ("Network.responseReceived", on_resp),
+                               ("Network.loadingFinished", on_done), ("Network.loadingFailed", on_failed)):
+                t.off(method, cb)
+            try:
+                await t.send("Network.disable")
+            except Exception:
+                pass
+        net = list(reqs.values())
+        return {"url": url, "title": title, "passed": not connect.title_is_challenge(title, await t.content()),
+                "network": net, "vitals": vitals, "n_requests": len(net),
+                "n_failed": sum(1 for r in net if r.get("failed")),
+                "n_render_blocking": sum(1 for r in net if r.get("render_blocking") == "blocking")}
+
     async def _title_from_html(self, t):
         try:
             return strip_owner(connect.title_of(await t.content()))
@@ -749,6 +837,21 @@ class ND:
                 log("click_err", e=str(e)[:50])
             await asyncio.sleep(SOLVE_PAUSE)
         return False, tries
+    async def _dismiss_cookies(self, tab=None):
+        """One check-and-click attempt at a cookie-consent banner, retried a few times with a short
+        settle wait. Best-effort convenience, not a guaranteed solve like Turnstile."""
+        t = await self._tab(tab)
+        for i in range(COOKIE_TRIES):
+            try:
+                clicked = await t.evaluate(DISMISS_COOKIES_JS, isolated=False)
+            except Exception as e:
+                log("dismiss_cookies_err", e=str(e)[:50])
+                clicked = False
+            if clicked:
+                await asyncio.sleep(COOKIE_SETTLE)
+                return {"dismissed": True, "iter": i}
+            await asyncio.sleep(COOKIE_SETTLE)
+        return {"dismissed": False, "iter": COOKIE_TRIES}
     async def _text(self, tab=None):
         t = await self._tab(tab)
         # The html's <title> carries the label too (#16).
@@ -1158,6 +1261,8 @@ class ND:
         m={"start":lambda:self._start(),
            "goto":lambda:self._goto(a["url"],a.get("tab"),a.get("no_js",False)),
            "solve":lambda:self._solve(a.get("tries",20),a.get("tab")),
+           "dismiss_cookies":lambda:self._dismiss_cookies(a.get("tab")),
+           "capture":lambda:self._capture(a["url"],a.get("tab"),a.get("tries",20)),
            "text":lambda:self._text(a.get("tab")),"shot":lambda:self._shot(a.get("tab")),
            "clearcookies":lambda:self._clearcookies(),
            "move":lambda:self._move(a["x"],a["y"],a.get("tab")),

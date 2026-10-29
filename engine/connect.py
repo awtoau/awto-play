@@ -519,6 +519,17 @@ def _clear_challenge(port, tag, page, tries, on_start=None):
     return call("text", port=port, tab=tag), ("cleared" if r.get("passed") else "NOT cleared")
 
 
+def _dismiss_cookies(port, tag, on_start=None):
+    """Best-effort click of a cookie-consent banner's accept button, if one is showing. Never raises:
+    a missed banner is not a capture failure."""
+    if on_start:
+        on_start("dismissing a cookie-consent banner")
+    try:
+        return call("dismiss_cookies", port=port, tab=tag, timeout=10.0).get("dismissed", False)
+    except EngineError:
+        return False
+
+
 def _settled_text(port, page=None, tab=None):
     """The page, re-read every 250 ms for up to RENDER_WAIT until it has visible text."""
     page = page if page is not None else call("text", port=port, tab=tab)
@@ -532,15 +543,18 @@ def _settled_text(port, page=None, tab=None):
 
 
 def capture(url, mode="text", solve=True, max_chars=40000, tries=20, port=None, shot=False,
-            on_start=None, profile=None, no_js=False):
+            on_start=None, profile=None, no_js=False, dismiss_cookies=False):
     """One page in one call, in a tab of its own that cannot leak: start the engine if needed,
-    navigate, clear a challenge, extract, close. Returns {text, title, url, challenge, partial, b64?}."""
+    navigate, clear a challenge, extract, close. Returns {text, title, url, challenge, partial, b64?}.
+    dismiss_cookies: best-effort click of a cookie-consent banner before text extraction."""
     port = ensure(port, on_start=on_start, profile=profile)
     with _own_tab(port) as tag:
         landed = call("goto", port=port, url=url, tab=tag, no_js=no_js, timeout=GOTO_TIMEOUT)
         # A fresh profile's first-run page can take the new tab: an internal url means retry.
         if str(landed.get("url", "")).startswith(("chrome://", "about:")):
             landed = call("goto", port=port, url=url, tab=tag, no_js=no_js, timeout=GOTO_TIMEOUT)
+        if dismiss_cookies:
+            _dismiss_cookies(port, tag, on_start)
         page = _settled_text(port, tab=tag)
         challenge = None
         if solve:

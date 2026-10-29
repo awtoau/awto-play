@@ -52,6 +52,8 @@ tab.
 | `goto` | `{url, tab?, no_js?}` | `{title, url, requested, ready_state}`. `url` is where the page **landed**. Waits a 2 s settle, then up to `LOAD_WAIT` (5 s) for `complete` (#32). `no_js` disables page scripts. |
 | `text` | `{tab?}` | `{title, url, html}` |
 | `solve` | `{tries?, tab?}` | `{passed, iter}`: find and click the Turnstile checkbox (through its OOPIF), poll until clear |
+| `dismiss_cookies` | `{tab?}` | `{dismissed, iter}`: best-effort click of a cookie-consent banner (OneTrust, Cookiebot, generic "Accept all"/"I agree"/"Allow all"). A few short tries, never raises — a missed banner is not a failure. |
+| `capture` | `{url, tab?, tries?}` | `{url, title, passed, network, vitals, n_requests, n_failed, n_render_blocking}`: navigate with the page cache disabled (a real cold round-trip, not a browser-cache hit), clear a challenge if one appears, and return the network timeline + Performance API vitals. For a network waterfall in a reused tab; see `scripts/ph_waterfall.py`. |
 | `shot` | `{tab?}` | `{b64}`: PNG |
 | `js` | `{expr, tab?}` | `{result}`, main world. Resolves promises; objects come back as JSON. A JS throw returns `{error}`. |
 | `click` / `move` | `{x, y, tab?}` | `{ok, x, y}`: CDP mouse input, viewport CSS pixels |

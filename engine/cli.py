@@ -83,6 +83,8 @@ def main(argv=None):
                    help="disable page JavaScript: the server-sent HTML only")
     p.add_argument("--no-solve", action="store_true", help="don't auto-clear Cloudflare challenges")
     p.add_argument("--tries", type=int, default=20, help="max challenge-solve iterations")
+    p.add_argument("--dismiss-cookies", action="store_true",
+                   help="best-effort click of a cookie-consent banner (OneTrust, Cookiebot, generic)")
     p.add_argument("-j", "--jobs", type=int, default=1, metavar="N",
                    help="load N urls IN PARALLEL and print each as it finishes, instead of one at a "
                         "time (try 8). A page load is mostly waiting; this overlaps the waiting.")
@@ -211,7 +213,7 @@ def main(argv=None):
         try:
             r = connect.capture(url, mode=fmt, solve=not a.no_solve, max_chars=a.max_chars,
                                 tries=a.tries, port=a.port, shot=bool(a.shot), on_start=note,
-                                profile=a.profile, no_js=a.no_js)
+                                profile=a.profile, no_js=a.no_js, dismiss_cookies=a.dismiss_cookies)
         except connect.EngineError as e:
             failed += 1
             print(f"{url}: {e}", file=sys.stderr)
