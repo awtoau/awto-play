@@ -122,7 +122,7 @@ block with `python scripts/install.py --print-config`:
 | `screenshot` | A PNG the agent can look at. With a url it uses a throwaway tab; without one, it shoots your tab. |
 | `goto` | Navigate **your tab** and keep it open, starting an interactive session. Clears a challenge. |
 | `read` | Re-read your tab after something changed it. |
-| `js` | Evaluate an expression in your tab: pull one field instead of the whole page. |
+| `js` | Evaluate an expression in your tab: pull one field instead of the whole page. An `await`ed promise is resolved first; raise its `timeout` (default 60 s) for a deliberately long async task. |
 | `click` / `key` | CDP input on your tab at viewport coordinates / a single key. |
 | `solve` | Manual Turnstile clear (`fetch` and `goto` already solve automatically). |
 | `cookies` | The shared browser's cookies, including `cf_clearance`; `domain` filters them. |

@@ -188,6 +188,14 @@ def live_tests(c):
     # async, and a RemoteObject repr for anything non-primitive.
     r = c.call("js", expr="await new Promise(r=>setTimeout(()=>r('resolved'),200))")
     ok("js awaits a promise", "resolved" in text_of(r), text_of(r)[:80])
+    # #67: a long awaited promise must not hit the fixed 60 s client cap — `timeout` raises it.
+    # The success case runs first (it settles); the failure case proves a low timeout lowers the cap.
+    r = c.call("js", expr="await new Promise(r=>setTimeout(()=>r('slow-done'),2500))", timeout=15)
+    ok("js honours a raised timeout for a slow promise (#67)",
+       "slow-done" in text_of(r), text_of(r)[:80])
+    r = c.call("js", expr="await new Promise(r=>setTimeout(()=>r('late'),3000))", timeout=1)
+    ok("js with a low timeout reports the wedge, not a false success (#67)",
+       is_error(r) and "wedged" in text_of(r), text_of(r)[:120])
     r = c.call("js", expr="({a:1,b:[2,3]})")
     ok("js returns real objects, not a RemoteObject repr",
        json.loads(text_of(r)) == {"a": 1, "b": [2, 3]}, text_of(r)[:80])

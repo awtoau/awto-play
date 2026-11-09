@@ -205,8 +205,9 @@ def t_read(mode="text", max_chars=40000):
     return render(op("text", tab=my_tab()), mode, max_chars)
 
 
-def t_js(expr):
-    return json.dumps(op("js", expr=expr, tab=my_tab()).get("result"), indent=2, default=str)
+def t_js(expr, timeout=None):
+    kw = {} if timeout is None else {"timeout": float(timeout)}
+    return json.dumps(op("js", expr=expr, tab=my_tab(), **kw).get("result"), indent=2, default=str)
 
 
 def t_click(x, y):
@@ -420,9 +421,17 @@ TOOLS = [
              "visible) and return its value. The precise "
              "tool: use it to extract one field, fill an input, submit a form, or scroll — instead of "
              "pulling the whole page into context. Example: "
-             "`[...document.querySelectorAll('h2')].map(e=>e.textContent)`."),
+             "`[...document.querySelectorAll('h2')].map(e=>e.textContent)`. An `await`ed promise "
+             "resolves before the value is returned, so the call blocks until the promise settles "
+             "or `timeout` seconds pass — raise `timeout` for a deliberately long async task (a "
+             "poll loop, a slow fetch) instead of getting a 60 s 'wedged' error."),
          schema={"type": "object", "required": ["expr"], "properties": {
-             "expr": {"type": "string", "description": "A JS expression (its value is returned)."}}}),
+             "expr": {"type": "string", "description": "A JS expression (its value is returned)."},
+             "timeout": {"type": "integer", "default": 60,
+                         "description": "Seconds to wait for the expression (and any awaited "
+                                        "promise) before the call is reported as wedged. Raise it "
+                                        "for a long async task; the default suits a synchronous "
+                                        "expression."}}}),
 
     dict(name="click", fn=t_click,
          description=("Synthetic CDP mouse click at viewport CSS coordinates (does not move the "
