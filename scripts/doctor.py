@@ -42,6 +42,16 @@ TOOLS = [("pdftotext", "pdf text (pdf tool, --pdf)", "dnf install poppler-utils 
 RESULTS = []
 
 
+def _utf8_io():
+    """Print UTF-8 regardless of the console code page: a cp1252 Windows console raises
+    UnicodeEncodeError on the em-dash output and mis-decodes what we emit as mojibake (#63)."""
+    for stream in (sys.stdout, sys.stderr):
+        try:
+            stream.reconfigure(encoding="utf-8", errors="replace")
+        except (AttributeError, ValueError):
+            pass
+
+
 def check(name, status, detail, fix=None):
     RESULTS.append((name, status, detail, fix))
     mark = {"PASS": "PASS", "WARN": "WARN", "FAIL": "FAIL"}[status]
@@ -250,6 +260,7 @@ def check_engine_port():
 
 
 def main():
+    _utf8_io()
     os.makedirs(LOGDIR, exist_ok=True)
     print(f"playwrong doctor — repo {REPO}\n")
     check_python()

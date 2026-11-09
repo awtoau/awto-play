@@ -353,6 +353,7 @@ own Xvfb (`PH_DISPLAY=xvfb`); pass `--headed` to watch. Every test prints a pass
 | `scripts/release.py` | builds, installs each artifact in a clean venv and fetches a page with it before uploading |
 | `scripts/install.py` | deps, `playwrong` on PATH, Claude Code + VS Code MCP registries |
 | `scripts/install_link_test.py` | `install.py --link` repoints a stale/dangling `playwrong` symlink (POSIX) or `.cmd` shim (Windows) but never clobbers an unrelated file (#68, #62), offline |
+| `scripts/install_encoding_test.py` | `install.py`/`doctor.py` print UTF-8 on a cp1252 console instead of crashing with `UnicodeEncodeError` (#63), offline |
 
 Before committing: `python scripts/mcp_selftest.py --port 8739 --shutdown`,
 `python scripts/check_docs.py`, `uvx ruff check .`.

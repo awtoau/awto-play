@@ -27,6 +27,17 @@ REQS = os.path.join(REPO, "requirements-engine.txt")
 _log = []
 
 
+def _utf8_io():
+    """Print UTF-8 regardless of the console code page. A cp1252 Windows console (the Python default
+    there) raises UnicodeEncodeError on our box-drawing/em-dash output and mis-decodes what we emit
+    as mojibake (#63); reconfigure our own streams and never hard-fail on an unencodable glyph."""
+    for stream in (sys.stdout, sys.stderr):
+        try:
+            stream.reconfigure(encoding="utf-8", errors="replace")
+        except (AttributeError, ValueError):
+            pass
+
+
 def say(*a):
     line = " ".join(str(x) for x in a)
     print(line, flush=True)
@@ -52,7 +63,7 @@ def mcp_entry(name="playwrong", port=None):
 def run_doctor():
     say("── preflight ───────────────────────────────────────────────")
     r = subprocess.run([sys.executable, os.path.join(REPO, "scripts", "doctor.py")],
-                       capture_output=True, text=True)
+                       capture_output=True, text=True, encoding="utf-8", errors="replace")
     say(r.stdout.rstrip())
     if r.stderr.strip():
         say(r.stderr.rstrip())
@@ -333,6 +344,7 @@ def main():
                     help="merge the entry into an arbitrary MCP client config JSON")
     a = ap.parse_args()
 
+    _utf8_io()
     os.makedirs(LOGDIR, exist_ok=True)
     name, entry = mcp_entry(a.name, a.port)
 
