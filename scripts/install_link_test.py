@@ -1,10 +1,11 @@
-"""install_link_test.py — install.py's `--link` repoints a stale symlink, offline (#68).
+"""install_link_test.py — install.py's `--link` repoints a stale shim, offline (#68, #62).
 
 A moved/deleted repo leaves ~/.local/bin/playwrong dangling, which made every `fetch`/`search`
 fail with FileNotFoundError. `--link` used to refuse to touch any link it did not already own, so
 re-running it did NOT heal the dangling link. link_cli() must now repoint a link that is ours (a
 dangling one, or one pointing at another clone's `playwrong` shim) while never clobbering an
-unrelated file or link.
+unrelated file or link. On Windows the same ownership rule applies to the `playwrong.cmd` shim it
+writes instead of a symlink (#62).
 
     python scripts/install_link_test.py
 
@@ -49,6 +50,35 @@ def run(setup):
     return returned, here, dest
 
 
+def win_tests():
+    """The Windows branch writes a `playwrong.cmd` shim instead of a symlink (#62). These exercise
+    _link_windows directly so they run on any OS — it only writes a text file."""
+    install.say = lambda *a: None
+
+    d = tempfile.mkdtemp()
+    run = install._link_windows(SRC, d)
+    cmd = os.path.join(d, "playwrong.cmd")
+    body = open(cmd, encoding="utf-8").read() if os.path.exists(cmd) else ""
+    ok("windows writes a playwrong.cmd shim calling the venv python on the checkout (#62)",
+       run == cmd and SRC in body and body.lstrip().startswith("@"))
+
+    again = install._link_windows(SRC, d)
+    ok("windows shim is idempotent when already current", again == cmd)
+
+    d = tempfile.mkdtemp()
+    open(os.path.join(d, "playwrong.cmd"), "w").write('@"py" "C:\\old\\clone\\playwrong" %*\r\n')
+    run = install._link_windows(SRC, d)
+    ok("windows repoints a stale shim from a moved clone",
+       run == os.path.join(d, "playwrong.cmd") and SRC in open(run, encoding="utf-8").read())
+
+    d = tempfile.mkdtemp()
+    unrelated = os.path.join(d, "playwrong.cmd")
+    open(unrelated, "w").write("@echo not ours\r\n")
+    run = install._link_windows(SRC, d)
+    ok("windows never clobbers an unrelated playwrong.cmd",
+       run is None and SRC not in open(unrelated, encoding="utf-8").read())
+
+
 def main():
     global _fh
     os.makedirs(LOGDIR, exist_ok=True)
@@ -76,6 +106,8 @@ def main():
 
     returned, here, _ = run(lambda dest, d: None)
     ok("a fresh link is created", returned and here)
+
+    win_tests()
 
     say(f"\n{len(PASS)} passed, {len(FAIL)} failed")
     say(f"log: {LOG}")

@@ -106,11 +106,57 @@ def install_deps():
     return False
 
 
-def link_cli(dest_dir=None):
-    """Symlink the `playwrong` command onto PATH. A symlink (not a copy) so a git pull updates the
-    command too; the shim resolves its own realpath to find the repo, so it works from anywhere."""
-    src = os.path.join(REPO, "playwrong")
-    dest_dir = os.path.expanduser(dest_dir or "~/.local/bin")
+def _cmd_shim(src):
+    """A Windows `.cmd` that runs the checkout's venv python on the `playwrong` shim. sys.executable
+    is the venv interpreter running install.py (#62); a bare `playwrong` cannot run from PATH on
+    Windows because it is a `#!/usr/bin/env python3` script, and symlinks there need a privilege a
+    normal user lacks (WinError 1314)."""
+    py = os.path.normpath(os.path.abspath(sys.executable))
+    return f'@"{py}" "{src}" %*\r\n'
+
+
+def _owns_cmd(path, src):
+    """True if `path` is a playwrong shim we may rewrite — one that calls some `playwrong` checkout
+    (this one, or another clone whose repo moved). An unrelated file is never clobbered (#68)."""
+    try:
+        with open(path, encoding="utf-8", errors="replace") as f:
+            body = f.read()
+    except OSError:
+        return False
+    return f'"{src}"' in body or '\\playwrong"' in body
+
+
+def _link_windows(src, dest_dir):
+    """Write `playwrong.cmd` into dest_dir (Windows has no usable symlink for a normal user). Rewrites
+    a shim we own — a stale one whose repo moved — but never clobbers an unrelated file. Returns the
+    path to run, or None on failure."""
+    dest = os.path.join(dest_dir, "playwrong.cmd")
+    shim = _cmd_shim(src)
+    try:
+        os.makedirs(dest_dir, exist_ok=True)
+        if os.path.exists(dest):
+            with open(dest, encoding="utf-8", errors="replace") as f:
+                if f.read() == shim:
+                    say(f"already linked: {dest}")
+                    return dest
+            if not _owns_cmd(dest, src):
+                say(f"refusing to overwrite existing {dest}")
+                return None
+            verb = "repointed stale shim"
+        else:
+            verb = "wrote"
+        with open(dest, "w", encoding="utf-8", newline="") as f:
+            f.write(shim)
+        say(f"{verb} {dest} -> {src}")
+        return dest
+    except OSError as e:
+        say(f"could not write shim into {dest_dir}: {e}")
+        return None
+
+
+def _link_posix(src, dest_dir):
+    """Symlink the checkout's `playwrong` shim into dest_dir, so a git pull updates the command too.
+    Returns the path to run, or None on failure."""
     dest = os.path.join(dest_dir, "playwrong")
     try:
         os.makedirs(dest_dir, exist_ok=True)
@@ -118,7 +164,7 @@ def link_cli(dest_dir=None):
         if os.path.islink(dest) or os.path.exists(dest):
             if os.path.realpath(dest) == os.path.realpath(src):
                 say(f"already linked: {dest}")
-                return True
+                return dest
             # A symlink we own — dangling because its repo moved or was deleted, or pointing at
             # another clone's `playwrong` shim — is ours to repoint: that is the whole reason to
             # re-run --link after moving the repo (#68). A real file, or a link to something
@@ -128,17 +174,29 @@ def link_cli(dest_dir=None):
                 or os.path.basename(os.path.realpath(dest)) == "playwrong")
             if not ours:
                 say(f"refusing to overwrite existing {dest} (points at {os.path.realpath(dest)})")
-                return False
+                return None
             old = os.path.realpath(dest)
             os.unlink(dest)
             say(f"repointed stale link {dest} (was {old})")
         os.symlink(src, dest)
         say(f"linked {dest} -> {src}")
+        return dest
     except OSError as e:
         say(f"could not link into {dest_dir}: {e}")
+        return None
+
+
+def link_cli(dest_dir=None):
+    """Put the `playwrong` command on PATH. On POSIX a symlink to the checkout's shim; on Windows a
+    `playwrong.cmd` calling the venv python on that shim, since Windows symlinks need a privilege a
+    normal user lacks and the shebang shim is not runnable from PATH there (#62)."""
+    src = os.path.join(REPO, "playwrong")
+    dest_dir = os.path.expanduser(dest_dir or "~/.local/bin")
+    run = _link_windows(src, dest_dir) if os.name == "nt" else _link_posix(src, dest_dir)
+    if run is None:
         return False
     if dest_dir not in (os.environ.get("PATH") or "").split(os.pathsep):
-        say(f"NOTE: {dest_dir} is not on your PATH — add it, or run {src} directly")
+        say(f"NOTE: {dest_dir} is not on your PATH — add it, or run {run} directly")
     else:
         say("try it:  playwrong https://example.com")
     return True
