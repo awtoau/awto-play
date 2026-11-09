@@ -32,6 +32,7 @@ from datetime import UTC, datetime
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
 import cdp  # engine/cdp.py; server.py runs as a script, so its dir is on sys.path
+import certpin
 import connect
 import logroll
 import memcap
@@ -464,6 +465,9 @@ class ND:
         self.loop = asyncio.new_event_loop(); self.browser=self.tab=None
         self._dead = False      # set when an op hits a dropped connection; cleared by _ensure()
         self.crashed = {}       # target_id -> crash status, from Target.targetCrashed (#28)
+        self.pins = certpin.Pins()
+        self.cert_override = None   # Chrome accepted Security.setOverrideCertificateErrors
+        self.cert_refused = {}  # host:port -> {url, error, why, t}: the last certificate refused
         self.newtab_strikes = 0 # consecutive NewTabTimeouts; see NEWTAB_STRIKES (#29)
         self.test_stalls = 0    # PH_TEST_HOOKS only: newtabs to stall past NEWTAB_TIMEOUT
         self.tags = {}          # agent tag -> target_id. See _tab(): tags, never indices.
@@ -550,6 +554,7 @@ class ND:
             self.browser = new
             self.tab = await self._first_tab()
             await self._watch_crashes()
+            await self._arm_certs()
             self._dead = False
             log("nd_reattached", cdp=f"{info['host']}:{info['port']}")
             if old is not None:
@@ -606,6 +611,7 @@ class ND:
             self._publish_cdp()
             self.crashed.clear()
             await self._watch_crashes()
+            await self._arm_certs()
             log("nd_started", cdp=f"{self.browser.host}:{self.browser.port}")
     async def _first_tab(self):
         """The first page Chrome lists, or a new about:blank when every tab is gone."""
@@ -643,6 +649,65 @@ class ND:
         """Renderer crashes, so an op on a killed tab fails by name instead of hanging (#28).
         Target discovery is already on (cdp.Browser keeps its tab list live with it)."""
         self.browser.on("Target.targetCrashed", self._on_crash)
+    async def _arm_certs(self):
+        """Chrome hands every certificate error to us: continue for a pinned LAN device whose live
+        key still matches (engine/certpin.py), cancel everything else. Browser-wide, invisible to
+        pages, no launch flag. If Chrome drops the API, its own interstitial is back: logged, and
+        /status says so."""
+        b = self.browser
+        async def on_error(p):
+            url = p.get("requestURL", "")
+            try:
+                ok, why = await asyncio.to_thread(self.pins.allows, url)
+            except Exception as e:
+                ok, why = False, repr(e)[:200]
+            if not ok:
+                try:
+                    k = certpin.key(*certpin.endpoint(url))
+                except ValueError:
+                    k = url
+                self.cert_refused[k] = {"url": url, "error": p.get("errorType"), "why": why,
+                                        "t": time.monotonic()}
+            log("cert_error", url=url[:80], error=p.get("errorType"), allowed=ok, why=why[:120])
+            try:
+                await b.send("Security.handleCertificateError",
+                             {"eventId": p["eventId"], "action": "continue" if ok else "cancel"})
+            except Exception as e:
+                log("cert_answer_err", e=repr(e)[:80])
+        b.on("Security.certificateError", on_error)
+        try:
+            await b.send("Security.enable")
+            await b.send("Security.setOverrideCertificateErrors", {"override": True})
+            self.cert_override = True
+        except Exception as e:
+            self.cert_override = False
+            log("cert_override_unavailable", e=repr(e)[:120])
+    def _cert_refusal(self, url, since):
+        """A named error when `url`'s host:port had its certificate refused after `since`."""
+        try:
+            k = certpin.key(*certpin.endpoint(url))
+        except ValueError:
+            return None
+        r = self.cert_refused.get(k)
+        if not r or r["t"] < since:
+            return None
+        pinned = k in self.pins.load()
+        fix = ("" if pinned else
+               " If this is a device on your own network, pin its certificate: the `trust` tool, "
+               f"or `playwrong --trust {url}`. Never for a public site.")
+        return f"certificate refused for {k} ({r['error']}): {r['why']}.{fix}"
+    def _trust(self, url=None, remove=False):
+        """Pin (or with `remove`, unpin) url's host:port; no url lists the pins."""
+        if not url:
+            return {"pins": self.pins.load(), "store": self.pins.path,
+                    "override": self.cert_override}
+        try:
+            r = self.pins.remove(url) if remove else self.pins.add(url)
+        except (ValueError, PermissionError, OSError) as e:
+            return {"error": str(e)}
+        if not remove:
+            self.cert_refused.pop(r["pinned"], None)
+        return r
     def _on_crash(self, p):
         tid, status = p.get("targetId"), p.get("status")
         self.crashed[tid] = status
@@ -726,7 +791,11 @@ class ND:
             await t.send("Emulation.setScriptExecutionDisabled", {"value": bool(no_js)})
         except Exception:
             pass
+        t0 = time.monotonic()
         await t.navigate(url); await asyncio.sleep(SETTLE)
+        refused = self._cert_refusal(url, t0)
+        if refused:
+            return {"error": refused}
         state = await self._loaded(t, no_js)
         if not no_js:
             await self._label(t)
@@ -1260,6 +1329,7 @@ class ND:
         # Driving ops take an optional `tab` (tag or index); without it they act on the active tab.
         m={"start":lambda:self._start(),
            "goto":lambda:self._goto(a["url"],a.get("tab"),a.get("no_js",False)),
+           "trust":lambda:asyncio.to_thread(self._trust,a.get("url"),a.get("remove",False)),
            "solve":lambda:self._solve(a.get("tries",20),a.get("tab")),
            "dismiss_cookies":lambda:self._dismiss_cookies(a.get("tab")),
            "capture":lambda:self._capture(a["url"],a.get("tab"),a.get("tries",20)),
@@ -1357,7 +1427,8 @@ class H(BaseHTTPRequestHandler):
                      "code":CODE, **mem_snapshot(),
                      "memory_cap":MEMORY_CAP,"rss_limit_mb":RSS_LIMIT >> 20,"headless":HEADLESS,
                      "display":os.environ.get("DISPLAY") or os.environ.get("WAYLAND_DISPLAY"),
-                     "display_mode":DISPLAY_MODE or "desktop"})
+                     "display_mode":DISPLAY_MODE or "desktop",
+                     "cert_override":B.cert_override})
         elif self.path=="/tabs":
             try:self._j(B.run(B._tabs()))
             except Exception as e:self._j({"error":str(e)[:120]},500)

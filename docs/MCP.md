@@ -124,6 +124,7 @@ block with `python scripts/install.py --print-config`:
 | `solve` | Manual Turnstile clear (`fetch` and `goto` already solve automatically). |
 | `cookies` | The shared browser's cookies, including `cf_clearance`; `domain` filters them. |
 | `tabs` / `close_tab` | List every tab with its owner. `close_tab` closes your tab; `close_extra` closes your tabs and orphans of exited agents. |
+| `trust` | Pin a LAN device's self-signed certificate (one host:port, its current key) so `goto`/`fetch` can open it. Public hosts refused. No url lists pins; `remove` unpins. See [Certificate pins](../README.md#certificate-pins). |
 | `status` | Engine and Chrome state. Diagnostic only; no other tool needs it first. |
 
 `mode` on the text tools: `text` (default), `text+links` (keeps hrefs as `anchor <url>`), `html`.

@@ -91,6 +91,10 @@ def main(argv=None):
     p.add_argument("--port", type=int, help="use/start an engine on this port (a second browser)")
     p.add_argument("-q", "--quiet", action="store_true", help="no progress notes on stderr")
     p.add_argument("--status", action="store_true", help="report engine/browser state and exit")
+    p.add_argument("--trust", metavar="URL",
+                   help="pin a LAN device's self-signed certificate (its current key) and exit")
+    p.add_argument("--untrust", metavar="URL", help="remove a certificate pin and exit")
+    p.add_argument("--trusted", action="store_true", help="list certificate pins and exit")
     p.add_argument("--stop", action="store_true",
                    help="shut the engine down — it is SHARED, this stops it for everyone")
     a = p.parse_args(argv)
@@ -108,6 +112,12 @@ def main(argv=None):
             print("engine stopped")
         except connect.EngineError:
             print("engine was not running")           # already-stopped is the desired state, not an error
+        return 0
+
+    if a.trust or a.untrust or a.trusted:
+        r = connect.op("trust", port=a.port or (connect.profile_port(a.profile) if a.profile else None),
+                       url=a.trust or a.untrust, remove=bool(a.untrust))
+        print(json.dumps(r, indent=2))
         return 0
 
     if a.tabs:

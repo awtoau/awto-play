@@ -35,6 +35,7 @@ op those layers don't expose.
 | `alive` | Chrome answers a CDP round trip **now** (#8) |
 | `launched` | a browser was started at some point. Not health. |
 | `code` | the source this process imported at launch. Compare `code.sha` with your checkout before assuming a fix is live. |
+| `cert_override` | Chrome hands certificate errors to the engine, so pinned LAN devices load. `false`: Chrome dropped the API, see [Certificate pins](../README.md#certificate-pins). |
 | `rss_mb`, `fds`, `cdp_sockets`, `scope_*` | memory and leak signals (#23, #28) |
 
 **Chrome launches lazily.** Nothing starts a browser until an op needs one, so polling `/status` for
@@ -49,7 +50,8 @@ tab.
 |---|---|---|
 | `start` | — | `{started}`: launch Chrome and block until it is ready |
 | `newtab` | `{url?, tag?, owner?}` | `{ok, url, index, tag, owner, target_id}`. A tagged tab doesn't become active. `owner` (`agent@repo:pid`) is listed by `tabs`; with `PH_TAB_LABEL=1` it also prefixes the tab title. |
-| `goto` | `{url, tab?, no_js?}` | `{title, url, requested, ready_state}`. `url` is where the page **landed**. Waits a 2 s settle, then up to `LOAD_WAIT` (5 s) for `complete` (#32). `no_js` disables page scripts. |
+| `goto` | `{url, tab?, no_js?}` | `{title, url, requested, ready_state}`. `url` is where the page **landed**. Waits a 2 s settle, then up to `LOAD_WAIT` (5 s) for `complete` (#32). `no_js` disables page scripts. A refused certificate returns `{error}` naming the host:port and the fix (`trust`). |
+| `trust` | `{url?, remove?}` | `{pinned, spki_sha256, cert_sha256, added, replaced}`, `{removed}` with `remove`, or `{pins, store, override}` with no url. Pins a LAN device's certificate; public hosts are refused. See [Certificate pins](../README.md#certificate-pins). |
 | `text` | `{tab?}` | `{title, url, html}` |
 | `solve` | `{tries?, tab?}` | `{passed, iter}`: find and click the Turnstile checkbox (through its OOPIF), poll until clear |
 | `dismiss_cookies` | `{tab?}` | `{dismissed, iter}`: best-effort click of a cookie-consent banner (OneTrust, Cookiebot, generic "Accept all"/"I agree"/"Allow all"). A few short tries, never raises — a missed banner is not a failure. |

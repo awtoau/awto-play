@@ -28,6 +28,8 @@ Repo: <https://github.com/awtoau/awto-playwrong> · MIT
   not the whole batch.
 - **Logins**: the user signs in to the headed browser. Named profiles (`--profile`) keep the session
   across restarts.
+- **LAN devices with self-signed certificates** (router, NAS, printer, BMC): pin one host:port's key
+  once (`trust` / `--trust URL`) and it loads from then on. See [Certificate pins](#certificate-pins).
 
 **Driving a page**
 - `goto`, `read`, `js` (resolves promises, returns objects as JSON), `click`, `key`, `screenshot`,
@@ -117,6 +119,7 @@ playwrong --search "nodriver turnstile"             # DuckDuckGo results (Brave 
 playwrong --pdf https://awto.au/doc.pdf -o sources/doc.pdf   # text + page count, file kept
 playwrong --profile work https://awto.au            # persistent named profile
 playwrong --tabs                                    # every open tab and who opened it
+playwrong --trust https://192.168.1.10              # pin a LAN device's self-signed certificate
 playwrong --status | --stop
 ```
 
@@ -139,6 +142,7 @@ playwrong --status | --stop
 | `--port N` | use/start an engine on another port (a second, isolated browser) |
 | `-q`, `--quiet` | no progress notes on stderr |
 | `--status` / `--stop` | engine state / stop the shared engine **for everyone** |
+| `--trust URL` / `--untrust URL` / `--trusted` | pin a LAN device's certificate / remove a pin / list pins. See [Certificate pins](#certificate-pins). |
 
 - Progress goes to stderr and the page to stdout, so `playwrong <url> > page.txt` stays clean.
 - **You never manage a host:port.** The engine listens on `PH_PORT` (default 8731). The first call
@@ -242,7 +246,29 @@ resolves. A real Chrome over raw CDP passes. See [docs/lessons.md](docs/lessons.
 | `PH_MEMORY_MAX`, `PH_MEMORY_HIGH_WATER`, `PH_RSS_LIMIT`, `PH_CHROME_MAX_TABS`, `PH_CHROME_MAX_FETCHES`, `PH_CRAWL_MEMORY_MAX` | see [Memory](#memory) | |
 | `PH_RIGHTMON_BOUNDS` | `0,0,1280,720` | `client.py rightmon` window placement, `x,y,w,h` |
 | `PH_OUT_DIR` | `./tmp` | `crawl.drive` screenshots |
+| `PH_TRUST_FILE` | `$XDG_DATA_HOME/playwrong/trusted-certs.json` | the certificate pin store, shared by every engine. See [Certificate pins](#certificate-pins). |
 | `PH_TEST_HOOKS` | off | `1`: test-only ops (`recovery_test.py`, `memory_test.py`) |
+
+### Certificate pins
+
+A router, NAS, printer or BMC usually serves a self-signed certificate issued to `localhost`, so
+Chrome refuses it. `trust` (MCP) or `playwrong --trust https://<device>` pins the public key that
+host:port presents now (`engine/certpin.py`).
+
+- The engine has Chrome hand it every certificate error (`Security.setOverrideCertificateErrors` on
+  the browser target). It **continues** only when the host:port is pinned and a fresh handshake shows
+  the pinned key, and **cancels** everything else. Pages can't see this, and no launch flag is
+  involved: `--ignore-certificate-errors-spki-list` puts Chrome's bad-flags infobar on every tab.
+- A pin is refused for any host that resolves to a public address. A bad certificate on a public
+  site is an attack, not a device.
+- A changed key is refused by name, never re-pinned silently. Re-pin only when you replaced the
+  device's certificate yourself (the result reports the key it `replaced`).
+- One pin covers one host:port. Pins persist in `PH_TRUST_FILE` and every engine re-reads it on
+  each error, so a new pin applies without a restart.
+- A refused certificate fails `goto` / `fetch` with an error naming the host and the fix. The
+  shared browser has no "Proceed anyway" for anything else.
+- `/status` reports `cert_override: false` if a Chrome update drops the API. Chrome's own
+  interstitial is then back.
 
 ### Files and logs
 
@@ -309,6 +335,7 @@ own Xvfb (`PH_DISPLAY=xvfb`); pass `--headed` to watch. Every test prints a pass
 | `scripts/concurrency_test.py` | N processes on one engine each get their own page; owner-scoped `closeextra`; stale tags (#14, #15) |
 | `scripts/recovery_test.py` | SIGKILLed browser: `/status` tells the truth, the next op relaunches; reattach keeps the same Chrome (#33) |
 | `scripts/memory_test.py` | sockets, fds and RSS return to baseline (#23). `--shed`, `--high-water`, `--cap`, `--retire`, `--recycle`. |
+| `scripts/cert_pin_test.py` | certificate pins on self-signed local HTTPS: refused by name until pinned, public hosts refused, per host:port, a changed key refused, unpin |
 | `scripts/profile_test.py` | a persistent profile survives a clean restart and a SIGKILL (stale `SingletonLock` healed) |
 | `scripts/display_test.py` | display adoption; an engine that dies at startup fails fast with its log (#53) |
 | `scripts/search_fallback_test.py` | DuckDuckGo block → retry → Brave, logged (#34) |

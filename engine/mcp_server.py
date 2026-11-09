@@ -248,6 +248,10 @@ def t_close_tab(index=None, url=None, close_extra=False, force=False):
     return json.dumps(op("closetab", index=index, url=url))
 
 
+def t_trust(url=None, remove=False):
+    return json.dumps(op("trust", url=url, remove=remove), indent=2)
+
+
 def t_status():
     """The one tool that must NOT auto-start anything — its job is to report what is true now."""
     if not connect.reachable(PORT):
@@ -458,6 +462,19 @@ TOOLS = [
              "close_extra": {"type": "boolean", "default": False},
              "force": {"type": "boolean", "default": False,
                        "description": "With close_extra: also close other agents' live tabs."}}}),
+
+    dict(name="trust", fn=t_trust,
+         description=(
+             "Pin the self-signed certificate of a device on the user's own network (router, NAS, "
+             "printer, BMC) so goto/fetch/screenshot can open it: Chrome otherwise refuses it with "
+             "ERR_CERT_AUTHORITY_INVALID or a name mismatch. Only after a refusal for a LAN device "
+             "the user means to reach; public hosts are refused. Pins that host:port's current "
+             "public key, persistently; a later key change is refused, not silently accepted. Show "
+             "the user the returned cert_sha256 so they can compare it with the device's own "
+             "display. No url: list pins. remove: unpin."),
+         schema={"type": "object", "properties": {
+             "url": {"type": "string", "description": "https://host[:port] of the device."},
+             "remove": {"type": "boolean", "default": False}}}),
 
     dict(name="status", fn=t_status,
          description=("Is the engine up, is Chrome launched, how many tabs, which port, and which "
