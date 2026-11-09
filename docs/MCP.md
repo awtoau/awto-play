@@ -206,8 +206,12 @@ The browser is headed and shared, and the user is sitting in front of it.
 4. The cookies are now in the shared browser, so later `fetch` calls to that site are logged in too.
 
 - **Don't wait in a loop.** No sleep, and no polling `read`.
-- **Never handle credentials.** Not pasted into chat, not typed via `js`/`key`, not read from a file
-  or env var. The same goes for 2FA, SSO and a CAPTCHA on the login form.
+- **Never handle passwords or secrets.** No password, 2FA code, SSO secret or CAPTCHA answer —
+  pasted into chat, typed via `js`/`key`, or read from a file or env var. The user types those
+  into the tab themselves.
+- **Email/OTP to the user's own account is the one exception.** You may prefill the user's email
+  and trigger the "send code" step, then stop and ask the user to relay the one-time code so they
+  (not you) complete sign-in. Still never type or read a password.
 - **A login wall is not a puzzle.** Don't hunt for a cached copy, print view, AMP url or leaky API.
 - To keep a login across restarts, use a [persistent profile](#persistent-profiles).
 
@@ -280,7 +284,7 @@ your own CDP client instead: see [AGENT-API.md](AGENT-API.md#parallel-tabs-attac
 4. For interactive work, call `goto`/`js`/`click`; you already have your own tab.
 5. `close_tab` when finished with an interactive session.
 6. Login wall: `goto`, ask the user, end the turn, then `read` once they confirm. Never touch
-   credentials or poll.
+   passwords or secrets (email/OTP prefill + user-relayed code is the one exception); don't poll.
 7. `close_extra` spares other live agents. Leave `skipped` tabs alone; `force` is for humans.
 8. **Never** `shutdown` the engine, `pkill` Chrome, or launch your own browser.
 9. Need different cookies? Ask for a `--profile`.

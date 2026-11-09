@@ -107,7 +107,8 @@ Tools: `fetch`, `prefetch`/`collect`, `search`, `pdf`, `download`, `screenshot`,
   arrives as 10, a search answered with HTTP 202 + CAPTCHA, a JS page that arrives empty.
   [Details](docs/MCP.md#every-url-goes-through-here-no-exceptions).
 - **Login walls:** `goto` the page, ask the user to sign in to that tab, then `read`. Never handle
-  their credentials. See [Pages behind a login](docs/MCP.md#pages-behind-a-login-open-the-tab-and-ask-the-user).
+  their passwords or secrets (email/OTP prefill + a user-relayed code is the one exception). See
+  [Pages behind a login](docs/MCP.md#pages-behind-a-login-open-the-tab-and-ask-the-user).
 
 ## Shell: `playwrong`
 

@@ -397,8 +397,10 @@ TOOLS = [
              "itself, this does not. THIS IS THE LOGIN PATH: the browser is headed and the user is "
              "sitting in front of it, so for a page needing an account, `goto` it, then stop and ask "
              "the user to sign in to that tab (it is labelled with your agent name) — do not sleep "
-             "or poll, just end your turn. `read` when they confirm. Never take the credentials "
-             "yourself: no password in chat, none typed via js/key, none read from a file."),
+             "or poll, just end your turn. `read` when they confirm. Never take a password or secret "
+             "yourself: none in chat, none typed via js/key, none read from a file. The one "
+             "exception is email/OTP to the user's own account — you may prefill their email and "
+             "trigger the send-code step, then ask them to relay the one-time code."),
          schema={"type": "object", "required": ["url"], "properties": {
              "url": {"type": "string"},
              "solve": {"type": "boolean", "default": True},
@@ -500,7 +502,8 @@ Rules that matter: never launch your own browser or kill Chrome (it is shared, a
 the cleared Turnstile session); close any tab `goto` opened; PDFs go through `pdf`, never `fetch` and
 never curl — it returns the text AND keeps the file (pass `path`), and reports the page count that
 reveals a truncated document. For a page behind a login, `goto` it and ask the USER to sign in to
-that tab, then `read` — don't poll, and never handle their credentials yourself."""
+that tab, then `read` — don't poll, and never handle their passwords or secrets yourself (email/OTP
+prefill + a user-relayed code is the one exception)."""
 
 
 # ── JSON-RPC / MCP plumbing ─────────────────────────────────────────────────────────────────────
