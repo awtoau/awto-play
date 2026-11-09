@@ -589,7 +589,11 @@ DDG_BLOCKED = re.compile(r"bots use DuckDuckGo too|squares containing|anomaly", 
 # DDG's own "we ran your search and it matched nothing" page. Distinguishing this from a parse
 # failure is the whole point: they are opposite facts, and reporting the first as the second told
 # agents "the search did not run" when the truth was "nothing matches" (issues #10, #12).
-DDG_EMPTY = re.compile(r"No results\.|did not match any documents|No results found", re.I)
+# `no-results__message` / "No more results found for" is the same thing when the only links DDG has
+# to show are ads: a real results page that matched nothing organic, which once raised a bogus
+# "parse_ddg() needs updating" because it is not the plain "No results." template (#51).
+DDG_EMPTY = re.compile(r'No results\.|No more results|did not match any documents|'
+                       r'No results found|class="no-results__message"', re.I)
 
 
 def relax(query):
@@ -673,11 +677,13 @@ def _log_search(engine, query, outcome, n=0):
         pass
 
 
-def _ddg(query, max_results, port, on_start, profile):
-    """("results"|"empty"|"blocked", hits). Raises when the page is none of those."""
-    page = capture(DDG_LITE.format(urllib.parse.quote_plus(query)), mode="html", max_chars=0,
-                   port=port, on_start=on_start, profile=profile)
-    html = page["text"] or ""
+def _classify_ddg(html, max_results=20):
+    """A DuckDuckGo lite page -> outcome, with no I/O so it is unit-testable.
+
+    ("results", hits) | ("empty", []) | ("blocked", []) | ("parse_error", []). Order matters:
+    organic hits win; then the anomaly/CAPTCHA page; then DDG's own no-results page (including the
+    ads-only "No more results" variant, #51); anything else is markup we no longer understand.
+    """
     hits = parse_ddg(html)[:max_results]
     if hits:
         return "results", hits
@@ -685,11 +691,22 @@ def _ddg(query, max_results, port, on_start, profile):
         return "blocked", []
     if DDG_EMPTY.search(html):
         return "empty", []          # the search RAN and matched nothing. A fact, not a failure.
-    _log_search("duckduckgo", query, "parse_error")
-    raise EngineError(
-        f"could not parse DuckDuckGo's response, and it is not their no-results page either — "
-        f"{len(html)} bytes, title {title_of(html)[:80] or 'none'!r}. Their markup has "
-        f"probably changed; parse_ddg() needs updating. The query was NOT answered.")
+    return "parse_error", []
+
+
+def _ddg(query, max_results, port, on_start, profile):
+    """("results"|"empty"|"blocked", hits). Raises when the page is none of those."""
+    page = capture(DDG_LITE.format(urllib.parse.quote_plus(query)), mode="html", max_chars=0,
+                   port=port, on_start=on_start, profile=profile)
+    html = page["text"] or ""
+    outcome, hits = _classify_ddg(html, max_results)
+    if outcome == "parse_error":
+        _log_search("duckduckgo", query, "parse_error")
+        raise EngineError(
+            f"could not parse DuckDuckGo's response, and it is not their no-results page either — "
+            f"{len(html)} bytes, title {title_of(html)[:80] or 'none'!r}. Their markup has "
+            f"probably changed; parse_ddg() needs updating. The query was NOT answered.")
+    return outcome, hits
 
 
 def _brave(query, max_results, port, on_start, profile):

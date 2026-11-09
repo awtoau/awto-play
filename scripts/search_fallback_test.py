@@ -54,6 +54,33 @@ class Blocked(http.server.BaseHTTPRequestHandler):
         self.wfile.write(BLOCK_PAGE)
 
 
+def classify_tests():
+    """Offline: _classify_ddg maps a DDG lite page to the right outcome. No network, no engine."""
+    L = "//duckduckgo.com/l/?uddg="
+    organic = f'<a rel="nofollow" href="{L}https%3A%2F%2Fexample.com%2Fpage" class="result-link">Real</a>'
+    # The #51 case: a real results page whose only links are ads, so parse_ddg finds nothing organic,
+    # and it carries DDG's "No more results found for" / no-results__message block, not "No results.".
+    ads_only = (f'<html><title>q at DuckDuckGo</title><body>'
+                f'<a rel="nofollow" href="{L}https%3A%2F%2Fduckduckgo.com%2Fy.js%3Fad_domain%3Dx" '
+                f'class="result-link">Sponsored</a>'
+                f'<div class="no-results__message"><h1>No more results found for <strong>"a" OR "b"'
+                f'</strong></h1></div></body></html>')
+    true_zero = ('<html><title>q at DuckDuckGo</title><body><div class="no-results__message">'
+                 '<h1>No results found for <strong>zzz</strong></h1></div></body></html>')
+    blocked = ('<html><title>DuckDuckGo</title><body>Unfortunately, bots use DuckDuckGo too. '
+               'select all squares containing a duck.</body></html>')
+    unknown = '<html><title>q at DuckDuckGo</title><body><div>unfamiliar markup</div></body></html>'
+
+    o, hits = connect._classify_ddg(f'<html><body>{organic}</body></html>')
+    ok("organic result -> results", o == "results" and hits and hits[0]["url"] == "https://example.com/page",
+       str(hits))
+    ok("ads-only page -> empty, not parse_error (#51)", connect._classify_ddg(ads_only)[0] == "empty")
+    ok("true no-results page -> empty", connect._classify_ddg(true_zero)[0] == "empty")
+    ok("anomaly/CAPTCHA page -> blocked", connect._classify_ddg(blocked)[0] == "blocked")
+    ok("unrecognised markup -> parse_error (guard preserved)",
+       connect._classify_ddg(unknown)[0] == "parse_error")
+
+
 def main():
     global _fh
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
@@ -67,6 +94,8 @@ def main():
         os.environ["PH_DISPLAY"] = "xvfb"   # headed Chrome off the desktop; --headed to watch
     os.makedirs(LOGDIR, exist_ok=True)
     _fh = open(LOG, "w")
+
+    classify_tests()
 
     srv = http.server.ThreadingHTTPServer(("127.0.0.1", 0), Blocked)
     threading.Thread(target=srv.serve_forever, daemon=True).start()
