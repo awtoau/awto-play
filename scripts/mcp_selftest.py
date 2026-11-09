@@ -211,6 +211,22 @@ def live_tests(c):
     r = c.call("read", mode="text+links")
     ok("read mode=text+links keeps hrefs", "<https://" in text_of(r) or "<http" in text_of(r))
 
+    # #61: a connection/DNS/TLS failure commits to chrome-error://chromewebdata/ with a real-looking
+    # title and an empty body. It must be reported as a failure naming the net error code, never
+    # handed back as a successful (empty) page — else a caller reads it as "the site has nothing".
+    # A guaranteed-unresolvable host (RFC 2606 .invalid) keeps this offline-safe and deterministic.
+    before = json.loads(text_of(c.call("tabs"))).get("count")
+    r = c.call("fetch", url="http://nonexistent.invalid/")
+    body = text_of(r)
+    ok("fetch of an unreachable host is an error, not an empty page",
+       is_error(r) and "navigation failed" in body, body[:120])
+    ok("fetch error names the net error code", "ERR_NAME_NOT_RESOLVED" in body, body[:120])
+    ok("fetch error does not leak chrome-error:// as a result",
+       "chrome-error://" not in body, body[:120])
+    ok("the unreachable fetch left no leaked tab",
+       json.loads(text_of(c.call("tabs"))).get("count") == before,
+       f"{before} -> {json.loads(text_of(c.call('tabs'))).get('count')}")
+
     r = c.call("screenshot")
     imgs = blocks(r, "image")
     ok("screenshot returns a PNG image block",

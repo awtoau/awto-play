@@ -696,6 +696,26 @@ class ND:
                " If this is a device on your own network, pin its certificate: the `trust` tool, "
                f"or `playwrong --trust {url}`. Never for a public site.")
         return f"certificate refused for {k} ({r['error']}): {r['why']}.{fix}"
+    def _net_failure(self, nav, href):
+        """A named error when a navigation ended on Chrome's error page, else None (#61).
+
+        A connection/DNS/TLS failure commits to `chrome-error://chromewebdata/` with real-looking
+        title and an empty body, so a caller reads it as "the site has nothing". Cert refusals are
+        reported earlier by `_cert_refusal`; this catches the rest — and an uncaught `ERR_CERT_*`
+        when Chrome has dropped the override API — so a failure always names itself.
+        """
+        if not str(href or "").startswith("chrome-error://"):
+            return None
+        code = str((nav or {}).get("errorText") or "").strip()
+        named = f" ({code})" if code else ""
+        if "ERR_CERT" in code or "ERR_SSL" in code:
+            return (f"navigation failed: the site's TLS certificate was rejected{named}. The page "
+                    f"was NOT loaded and the warning was not bypassed. If this is a device on your "
+                    f"own network, pin its certificate with the `trust` tool; never for a public "
+                    f"site.")
+        return (f"navigation failed: the site could not be reached{named}. This is a "
+                f"connection-level failure, not a missing page — do not treat it as proof the page "
+                f"does not exist. Check the URL and scheme (http vs https), or try again.")
     def _trust(self, url=None, remove=False):
         """Pin (or with `remove`, unpin) url's host:port; no url lists the pins."""
         if not url:
@@ -792,7 +812,7 @@ class ND:
         except Exception:
             pass
         t0 = time.monotonic()
-        await t.navigate(url); await asyncio.sleep(SETTLE)
+        nav = await t.navigate(url); await asyncio.sleep(SETTLE)
         refused = self._cert_refusal(url, t0)
         if refused:
             return {"error": refused}
@@ -806,7 +826,11 @@ class ND:
         else:
             title = await self._title_from_html(t)
         # location.href, not the url asked for: redirects and interstitials make them differ.
-        return {"title": title, "url": await self._href(t), "requested": url,
+        href = await self._href(t)
+        failed = self._net_failure(nav, href)
+        if failed:
+            return {"error": failed}
+        return {"title": title, "url": href, "requested": url,
                 "ready_state": state}
 
     async def _capture(self, url, tab=None, tries=20, settle=None):
@@ -1220,7 +1244,7 @@ class ND:
             tabs[i] = t                         # recorded so a timeout can still close it
             if owner:
                 self.owners[t.target_id] = owner   # a batch tab is short-lived but still someone's
-            await t.navigate(url)
+            nav = await t.navigate(url)
             await self._label(t)
             await asyncio.sleep(SETTLE)
             state = await self._loaded(t)
@@ -1233,6 +1257,10 @@ class ND:
                 html = await t.content()
             try: href = await t.evaluate("location.href", isolated=True)
             except Exception: href = url
+            failed = self._net_failure(nav, href)
+            if failed:
+                slots[i] = {"status": "error", "requested": url, "error": failed}
+                return
             slots[i] = {"status": "ready", "title": strip_owner(title), "html": html, "url": href,
                         "requested": url, "challenge": passed}
             if state not in (None, "complete"):

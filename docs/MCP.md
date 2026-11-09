@@ -25,6 +25,9 @@ raw file, or one that looks simple.** Every failure below returned success:
 
 - A status code can't detect any of these. A real browser is served the real page in all four cases.
 - The truncated PDF is the expensive one: the missing section read as *the part lacks the feature*.
+- A connection, DNS or TLS failure lands on Chrome's own error page (`chrome-error://…`). That is
+  reported as a failure naming the net error code (`ERR_CONNECTION_RESET`, `ERR_NAME_NOT_RESOLVED`,
+  `ERR_CERT_*`), never handed back as an empty page — a failed fetch is not proof a page is gone (#61).
 - Use `fetch` for a page, `pdf` for a PDF, `download` for any other file, `search` to find a url,
   `prefetch`/`collect` for a list, and `goto`/`read` to stay on a page.
 - If a tool here misbehaves, report it against `awtoau/awto-playwrong`. Don't fall back to curl.
