@@ -352,6 +352,7 @@ own Xvfb (`PH_DISPLAY=xvfb`); pass `--headed` to watch. Every test prints a pass
 | `scripts/check_docs.py` | docs match code: paths exist, every CLI flag, MCP tool and script documented |
 | `scripts/release.py` | builds, installs each artifact in a clean venv and fetches a page with it before uploading |
 | `scripts/install.py` | deps, `playwrong` on PATH, Claude Code + VS Code MCP registries |
+| `scripts/install_link_test.py` | `install.py --link` repoints a stale/dangling `playwrong` symlink but never clobbers an unrelated file (#68), offline |
 
 Before committing: `python scripts/mcp_selftest.py --port 8739 --shutdown`,
 `python scripts/check_docs.py`, `uvx ruff check .`.

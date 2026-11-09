@@ -119,8 +119,19 @@ def link_cli(dest_dir=None):
             if os.path.realpath(dest) == os.path.realpath(src):
                 say(f"already linked: {dest}")
                 return True
-            say(f"refusing to overwrite existing {dest} (points at {os.path.realpath(dest)})")
-            return False
+            # A symlink we own — dangling because its repo moved or was deleted, or pointing at
+            # another clone's `playwrong` shim — is ours to repoint: that is the whole reason to
+            # re-run --link after moving the repo (#68). A real file, or a link to something
+            # unrelated, we must never clobber.
+            ours = os.path.islink(dest) and (
+                not os.path.exists(dest)                                   # dangling: target is gone
+                or os.path.basename(os.path.realpath(dest)) == "playwrong")
+            if not ours:
+                say(f"refusing to overwrite existing {dest} (points at {os.path.realpath(dest)})")
+                return False
+            old = os.path.realpath(dest)
+            os.unlink(dest)
+            say(f"repointed stale link {dest} (was {old})")
         os.symlink(src, dest)
         say(f"linked {dest} -> {src}")
     except OSError as e:
