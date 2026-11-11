@@ -167,7 +167,7 @@ def check_engine_code(st):
     running, head = code.get("sha"), git("rev-parse", "--short", "HEAD")
     if not running:
         check("engine code", "WARN", "engine did not report a source version",
-              "restart it: playwrong --stop (the next command relaunches)")
+              "restart it: awto-play --stop (the next command relaunches)")
         return
     if not head:
         check("engine code", "PASS", f"running {running} (not a git checkout to compare against)")
@@ -181,7 +181,7 @@ def check_engine_code(st):
     behind = git("rev-list", "--count", f"{running}..{head}")
     n = f"{behind} commit(s)" if behind else "an unknown number of commits"
     check("engine code", "WARN", f"running {running}, checkout is at {head} — {n} newer",
-          "playwrong --stop   (the next command relaunches on current code)")
+          "awto-play --stop   (the next command relaunches on current code)")
 
 
 def check_engine_op(st):
@@ -193,7 +193,7 @@ def check_engine_op(st):
     """
     if not st or not st.get("alive"):
         check("engine op", "WARN", "browser not up, so no live op was attempted",
-              "any tool call launches it; or: playwrong https://example.com")
+              "any tool call launches it; or: awto-play https://example.com")
         return
     # 20s per request. A newtab is ~100ms on an idle engine; ops are serialised on one browser, so
     # under a running crawl (24 tabs, page loads allowed 90s each) this probe legitimately queues.
@@ -214,7 +214,7 @@ def check_engine_op(st):
         closed = json.loads(urllib.request.urlopen(req, timeout=OP_BUDGET).read())
         if page.get("error") or "html" not in page:
             check("engine op", "FAIL", f"newtab+text did not return a page: {str(page)[:90]}",
-                  "playwrong --stop   (the next command relaunches)")
+                  "awto-play --stop   (the next command relaunches)")
         else:
             check("engine op", "PASS",
                   f"opened a tab, read {len(page.get('html') or '')} bytes, closed "
@@ -224,7 +224,7 @@ def check_engine_op(st):
               f"necessarily broken (a crawl holds the browser). Re-run when it is idle.")
     except Exception as e:
         check("engine op", "FAIL", f"a real op failed: {repr(e)[:90]}",
-              "playwrong --stop   (the next command relaunches)")
+              "awto-play --stop   (the next command relaunches)")
     finally:
         try:                      # never leave the probe tab behind, whatever went wrong above
             req = urllib.request.Request(f"http://127.0.0.1:{PORT}/closetab",

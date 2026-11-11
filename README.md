@@ -1,18 +1,18 @@
-# awto-playwrong
+# awto-play
 
 <!-- mcp-name: io.github.awtoau/awto-playwrong -->
 
 **Fetch the pages that won't let you fetch them.**
 
 ```sh
-playwrong https://awto.au          # the page, as readable text. Nothing to start first.
+awto-play https://awto.au          # the page, as readable text. Nothing to start first.
 ```
 
 One shared, long-lived, headed Chrome, driven over a local port. It clears Cloudflare Turnstile and
 stays warm between calls. The CLI, AI agents (via **MCP**) and your own scripts all drive the same
 browser and reuse the same cleared session.
 
-Repo: <https://github.com/awtoau/awto-playwrong> · MIT
+Repo: <https://github.com/awtoau/awto-play> · MIT
 
 ## Features
 
@@ -35,13 +35,13 @@ Repo: <https://github.com/awtoau/awto-playwrong> · MIT
 - `goto`, `read`, `js` (resolves promises, returns objects as JSON), `click`, `key`, `screenshot`,
   `cookies`, window placement, tabs.
 - **Many agents, one browser**: each caller gets its own tagged tab, so no agent ever reads another
-  agent's page. `playwrong --tabs` shows who owns each tab.
+  agent's page. `awto-play --tabs` shows who owns each tab.
 - **Full Chrome DevTools Protocol**: a raw `cdp` passthrough op, a CDP endpoint your own client can
   attach to, and the DevTools frontend. See [Chrome debugging surface](#chrome-debugging-surface).
 
 **Interfaces**
 - **MCP server** (stdio, stdlib-only) for Claude Code, VS Code and other agents.
-- **`playwrong` CLI**, an interactive client, and a plain HTTP API on `127.0.0.1:<port>`.
+- **`awto-play` CLI**, an interactive client, and a plain HTTP API on `127.0.0.1:<port>`.
 - **Python**: `from engine import connect; connect.capture(url)`.
 
 **Stealth by omission**
@@ -72,7 +72,7 @@ Nothing here solves or breaks a CAPTCHA: it drives a real browser and hands you 
 ## Install
 
 ```sh
-git clone https://github.com/awtoau/awto-playwrong && cd awto-playwrong
+git clone https://github.com/awtoau/awto-play && cd awto-play
 python3.14t -m venv .venv                                              # 3.14+; free-threaded recommended
 .venv/bin/python scripts/install.py --deps --link --register --vscode  # deps, CLI on PATH, MCP
 .venv/bin/python scripts/mcp_selftest.py                               # prove it end to end
@@ -110,18 +110,18 @@ Tools: `fetch`, `prefetch`/`collect`, `search`, `pdf`, `download`, `screenshot`,
   their passwords or secrets (email/OTP prefill + a user-relayed code is the one exception). See
   [Pages behind a login](docs/MCP.md#pages-behind-a-login-open-the-tab-and-ask-the-user).
 
-## Shell: `playwrong`
+## Shell: `awto-play`
 
 ```sh
-playwrong https://awto.au                           # one page as text
-playwrong https://awto.au https://awto.au/about     # several, one warm browser
-playwrong -j 8 url1 url2 …                          # in parallel, printed as each finishes
-playwrong --search "nodriver turnstile"             # DuckDuckGo results (Brave if blocked)
-playwrong --pdf https://awto.au/doc.pdf -o sources/doc.pdf   # text + page count, file kept
-playwrong --profile work https://awto.au            # persistent named profile
-playwrong --tabs                                    # every open tab and who opened it
-playwrong --trust https://192.168.1.10              # pin a LAN device's self-signed certificate
-playwrong --status | --stop
+awto-play https://awto.au                           # one page as text
+awto-play https://awto.au https://awto.au/about     # several, one warm browser
+awto-play -j 8 url1 url2 …                          # in parallel, printed as each finishes
+awto-play --search "nodriver turnstile"             # DuckDuckGo results (Brave if blocked)
+awto-play --pdf https://awto.au/doc.pdf -o sources/doc.pdf   # text + page count, file kept
+awto-play --profile work https://awto.au            # persistent named profile
+awto-play --tabs                                    # every open tab and who opened it
+awto-play --trust https://192.168.1.10              # pin a LAN device's self-signed certificate
+awto-play --status | --stop
 ```
 
 | Flag | What |
@@ -145,7 +145,7 @@ playwrong --status | --stop
 | `--status` / `--stop` | engine state / stop the shared engine **for everyone** |
 | `--trust URL` / `--untrust URL` / `--trusted` | pin a LAN device's certificate / remove a pin / list pins. See [Certificate pins](#certificate-pins). |
 
-- Progress goes to stderr and the page to stdout, so `playwrong <url> > page.txt` stays clean.
+- Progress goes to stderr and the page to stdout, so `awto-play <url> > page.txt` stays clean.
 - **You never manage a host:port.** The engine listens on `PH_PORT` (default 8731). The first call
   starts it and later calls reuse it, with the same cookies and the same cleared session.
 
@@ -212,7 +212,7 @@ Raw HTTP contract (every op, `/status` fields, tab tagging): [docs/AGENT-API.md]
 | `engine/server.py` | one headed Chrome behind an HTTP port; holds the session, tags, memory guards |
 | `engine/cdp.py` | the CDP client: one websocket, flattened per-tab sessions, `find_text` through OOPIF iframes (#45), isolated-world reads (#49) |
 | `engine/connect.py` | reach/start the engine, html→text, `capture`/`search`/`download`/`pdf` |
-| `engine/cli.py` + `./playwrong` | the one-shot command |
+| `engine/cli.py` + `./awto-play` | the one-shot command |
 | `engine/client.py` | interactive verbs |
 | `engine/mcp_server.py` | MCP stdio server |
 | `engine/memcap.py`, `engine/logroll.py` | systemd memory scope; 20 MB + `.1` log rotation |
@@ -253,7 +253,7 @@ resolves. A real Chrome over raw CDP passes. See [docs/lessons.md](docs/lessons.
 ### Certificate pins
 
 A router, NAS, printer or BMC usually serves a self-signed certificate issued to `localhost`, so
-Chrome refuses it. `trust` (MCP) or `playwrong --trust https://<device>` pins the public key that
+Chrome refuses it. `trust` (MCP) or `awto-play --trust https://<device>` pins the public key that
 host:port presents now (`engine/certpin.py`).
 
 - The engine has Chrome hand it every certificate error (`Security.setOverrideCertificateErrors` on
@@ -316,7 +316,7 @@ Crawl dependencies: `pip install -e ".[crawl]"` (SQLAlchemy, psycopg, pymysql, z
 - SQLAlchemy: `DISABLE_SQLALCHEMY_CEXT=1 pip install --no-binary sqlalchemy "sqlalchemy>=2.0"`
 - psycopg: plain `psycopg`, not `[binary]`/`[c]`
 - As a tool: `DISABLE_SQLALCHEMY_CEXT=1 uv tool install --python python3.14t --no-binary-package
-  sqlalchemy "awto-playwrong[crawl] @ git+https://github.com/awtoau/awto-playwrong"`
+  sqlalchemy "awto-playwrong[crawl] @ git+https://github.com/awtoau/awto-play"`
 - Verify: `python -c "import sys, crawl.db; assert not sys._is_gil_enabled()"`
 
 ## Testing
@@ -351,8 +351,8 @@ own Xvfb (`PH_DISPLAY=xvfb`); pass `--headed` to watch. Every test prints a pass
 | `scripts/cleanup_orphans.py` | finds browsers left by a dead engine; only engine/playwrong profiles can match |
 | `scripts/check_docs.py` | docs match code: paths exist, every CLI flag, MCP tool and script documented |
 | `scripts/release.py` | builds, installs each artifact in a clean venv and fetches a page with it before uploading |
-| `scripts/install.py` | deps, `playwrong` on PATH, Claude Code + VS Code MCP registries |
-| `scripts/install_link_test.py` | `install.py --link` repoints a stale/dangling `playwrong` symlink (POSIX) or `.cmd` shim (Windows) but never clobbers an unrelated file (#68, #62), offline |
+| `scripts/install.py` | deps, `awto-play` on PATH, Claude Code + VS Code MCP registries |
+| `scripts/install_link_test.py` | `install.py --link` repoints a stale/dangling `awto-play` symlink (POSIX) or `.cmd` shim (Windows) but never clobbers an unrelated file (#68, #62), offline |
 | `scripts/install_encoding_test.py` | `install.py`/`doctor.py` print UTF-8 on a cp1252 console instead of crashing with `UnicodeEncodeError` (#63), offline |
 
 Before committing: `python scripts/mcp_selftest.py --port 8739 --shutdown`,

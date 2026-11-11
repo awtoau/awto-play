@@ -1,10 +1,10 @@
-"""awto-playwrong crawl engine — reusable, domain-agnostic web crawling.
+"""awto-play crawl engine — reusable, domain-agnostic web crawling.
 
 A thin library of crawl MECHANICS with ZERO project references — no application names, no database,
 no schema names. Each consumer application provides its own domain glue — which URLs to seed, where
 to store results, how to record links — via callbacks and by owning its own database. The engine owns:
 
-  • browser        — attach to the shared awto-playwrong headed Chrome (or drive it via HTTP)
+  • browser        — attach to the shared awto-play headed Chrome (or drive it via HTTP)
   • challenge       — detect/clear Cloudflare "verify you are human" walls; spot soft-404s
   • netblock       — CDP Fetch resource-type blocking (text-only crawl, tracker-block)
   • render         — consent-dismiss + wait-for-content for JS-SPA pages

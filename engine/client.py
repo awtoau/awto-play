@@ -1,6 +1,6 @@
 """client.py — interactive CLI: drive a page on the shared engine (started if down).
 
-One page as text: use `playwrong <url>` (engine/cli.py). This drives the CLI's own tab ("client"),
+One page as text: use `awto-play <url>` (engine/cli.py). This drives the CLI's own tab ("client"),
 kept across invocations, so it never touches another agent's page.
 
   client.py status                 # engine/browser state (the one verb that won't auto-start)

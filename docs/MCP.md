@@ -30,13 +30,13 @@ raw file, or one that looks simple.** Every failure below returned success:
   `ERR_CERT_*`), never handed back as an empty page — a failed fetch is not proof a page is gone (#61).
 - Use `fetch` for a page, `pdf` for a PDF, `download` for any other file, `search` to find a url,
   `prefetch`/`collect` for a list, and `goto`/`read` to stay on a page.
-- If a tool here misbehaves, report it against `awtoau/awto-playwrong`. Don't fall back to curl.
+- If a tool here misbehaves, report it against `awtoau/awto-play`. Don't fall back to curl.
 - curl is fine for one thing: the engine's own port (`curl -s localhost:8731/status`).
 
 ## Install
 
 ```sh
-git clone https://github.com/awtoau/awto-playwrong && cd awto-playwrong
+git clone https://github.com/awtoau/awto-play && cd awto-play
 python3.14t -m venv .venv                                              # 3.14+; free-threaded recommended
 .venv/bin/python scripts/install.py --deps --link --register --vscode  # deps, CLI, both registries
 .venv/bin/python scripts/mcp_selftest.py                               # prove it end to end
@@ -51,11 +51,11 @@ the fix command for anything missing.
 py -3.14 -m venv .venv
 .venv\Scripts\python scripts\install.py --deps --register --vscode
 .venv\Scripts\python scripts\mcp_selftest.py --offline
-.venv\Scripts\python -m pip install -e .            # the `playwrong` command (--link symlinks need admin)
+.venv\Scripts\python -m pip install -e .            # the `awto-play` command (--link symlinks need admin)
 ```
 - Chrome: Program Files, `%LOCALAPPDATA%`, or `PH_CHROME`. No display setup; no memory cap (systemd only).
 - The engine starts with no console window, outside the MCP client's job object, so it outlives the agent.
-- Not yet verified on real Windows hardware: report what breaks against `awtoau/awto-playwrong`.
+- Not yet verified on real Windows hardware: report what breaks against `awtoau/awto-play`.
 
 From an installed package, the entry point is `awto-playwrong` (or `playwrong-mcp`), e.g.
 `uvx awto-playwrong`.
@@ -89,7 +89,7 @@ block with `python scripts/install.py --print-config`:
   "mcpServers": {
     "playwrong": {
       "command": "/abs/path/to/.venv/bin/python",
-      "args": ["/abs/path/to/awto-playwrong/engine/mcp_server.py"]
+      "args": ["/abs/path/to/awto-play/engine/mcp_server.py"]
     }
   }
 }
@@ -99,12 +99,12 @@ block with `python scripts/install.py --print-config`:
   The client launches the server with no shell and none of your PATH.
 - `--write-config <path>` merges the block into a client config, with a backup.
 - Other options: `--scope local|user|project`, `--name <other>`, `--port N` (pins `PH_PORT`),
-  `--link` (`playwrong` on PATH), `--vscode`.
+  `--link` (`awto-play` on PATH), `--vscode`.
 
 ### Persistent profiles
 
 - By default each Chrome launch gets a throwaway profile.
-- To keep a profile, set `PH_PROFILE=work` in the MCP entry's `env` (or `playwrong --profile work`).
+- To keep a profile, set `PH_PROFILE=work` in the MCP entry's `env` (or `awto-play --profile work`).
   It lives at `$XDG_DATA_HOME/playwrong/profiles/work`.
 - Each profile name gets its own engine on its own port derived from the name. A Chrome profile is
   fixed at launch, so one engine serves one profile. `PH_PORT`, if set, takes precedence (#54).
@@ -152,7 +152,7 @@ collect(job="job1", wait=10)     -> blocks up to 10 s for the next batch
   for `readyState == "complete"`. If the page still isn't complete, the text starts with
   `[INCOMPLETE: …]` and `capture()` returns `partial: true`. For a large file, use `download`, which
   checks `Content-Length`.
-- Shell: `playwrong -j 8 url1 … url20`. Python: `for page in connect.fetch_many(urls): …`.
+- Shell: `awto-play -j 8 url1 … url20`. Python: `for page in connect.fetch_many(urls): …`.
 
 ### `pdf` and `download`: why not curl
 
@@ -250,17 +250,17 @@ Chrome's worth of memory. Each agent gets its own **tagged tab** automatically:
   Before tags, one agent's `goto` moved the shared active tab and another agent's read returned the
   wrong page with no error. `scripts/concurrency_test.py` guards this.
 - The owner label is `agent@repo:pid`, guessed from the program and git repo. Override it with
-  `PLAYWRONG_AGENT` in the entry's env, or `playwrong --agent NAME`.
+  `PLAYWRONG_AGENT` in the entry's env, or `awto-play --agent NAME`.
 - `PH_TAB_LABEL=1` on the engine also prefixes it to the **browser tab title**
   (`⟦claude@awto-vyvanse:41792⟧ AWTO | …`). Off by default: `document.title` is visible to the page
   and its analytics (#55). The API strips it from every title it returns.
 
 ```
-$ playwrong --tabs
+$ awto-play --tabs
  #  OWNER                            TITLE                    URL
  0  -                                about:blank              about:blank
  1  claude@awto-vyvanse:41792        AWTO | Intelligent...    https://awto.au/
- 2  mcp@awto-playwrong:41830         Capabilities             https://awto.au/capabilities
+ 2  mcp@awto-play:41830         Capabilities             https://awto.au/capabilities
 ```
 
 **`close_extra` is owner-scoped (#15):**

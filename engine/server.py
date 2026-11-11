@@ -694,7 +694,7 @@ class ND:
         pinned = k in self.pins.load()
         fix = ("" if pinned else
                " If this is a device on your own network, pin its certificate: the `trust` tool, "
-               f"or `playwrong --trust {url}`. Never for a public site.")
+               f"or `awto-play --trust {url}`. Never for a public site.")
         return f"certificate refused for {k} ({r['error']}): {r['why']}.{fix}"
     def _net_failure(self, nav, href):
         """A named error when a navigation ended on Chrome's error page, else None (#61).

@@ -1,4 +1,4 @@
-# Crawling with awto-playwrong — agent guide
+# Crawling with awto-play — agent guide
 
 Give it seed urls + a database. It crawls the site through the shared headed Chrome (which clears Cloudflare) and prints a site-shape report. Contains no project-specific code.
 

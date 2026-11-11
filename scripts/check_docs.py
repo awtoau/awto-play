@@ -6,7 +6,7 @@ repo shipped `mcp/server.py` in four documents after the file moved, and told pe
 
   1. every repo-relative path mentioned in a markdown file exists
   2. no doc references a file the repo no longer has (a stale-name blocklist)
-  3. every `playwrong` CLI flag shown in the docs is a real flag — AND every real flag is documented
+  3. every `awto-play` CLI flag shown in the docs is a real flag — AND every real flag is documented
   4. every MCP tool named in docs/MCP.md's table is a real registered tool, and vice versa
   5. every script in scripts/ is mentioned somewhere in the docs
 
@@ -94,9 +94,9 @@ def check_cli_flags():
     for doc in DOCS:
         text = open(os.path.join(REPO, doc)).read()
         for line in text.splitlines():
-            # Only lines that actually INVOKE the command. "playwrong" appears in plenty of prose,
+            # Only lines that actually INVOKE the command. "awto-play" appears in plenty of prose,
             # and install.py has its own flags that would otherwise be reported as CLI flags.
-            if not re.search(r"(^|[`\s./])playwrong\s+-", line) or "install.py" in line:
+            if not re.search(r"(^|[`\s./])awto-play\s+-", line) or "install.py" in line:
                 continue
             for flag in re.findall(r"(--[a-z][a-z-]+)", line):
                 if flag not in real:

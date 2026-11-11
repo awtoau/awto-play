@@ -117,9 +117,13 @@ def install_deps():
     return False
 
 
+CMD_NAME = "awto-play"      # the command (awto-play#69); the old name is removed by link_cli, never aliased
+OLD_CMD_NAME = "playwrong"
+
+
 def _cmd_shim(src):
-    """A Windows `.cmd` that runs the checkout's venv python on the `playwrong` shim. sys.executable
-    is the venv interpreter running install.py (#62); a bare `playwrong` cannot run from PATH on
+    """A Windows `.cmd` that runs the checkout's venv python on the `awto-play` shim. sys.executable
+    is the venv interpreter running install.py (#62); a bare `awto-play` cannot run from PATH on
     Windows because it is a `#!/usr/bin/env python3` script, and symlinks there need a privilege a
     normal user lacks (WinError 1314)."""
     py = os.path.normpath(os.path.abspath(sys.executable))
@@ -127,21 +131,30 @@ def _cmd_shim(src):
 
 
 def _owns_cmd(path, src):
-    """True if `path` is a playwrong shim we may rewrite — one that calls some `playwrong` checkout
-    (this one, or another clone whose repo moved). An unrelated file is never clobbered (#68)."""
+    """True if `path` is a shim we may rewrite — one that calls some checkout's `awto-play` (or the
+    old `playwrong`) shim: this one, or another clone whose repo moved. An unrelated file is never
+    clobbered (#68)."""
     try:
         with open(path, encoding="utf-8", errors="replace") as f:
             body = f.read()
     except OSError:
         return False
-    return f'"{src}"' in body or '\\playwrong"' in body
+    return (f'"{src}"' in body or f'\\{CMD_NAME}"' in body or f'\\{OLD_CMD_NAME}"' in body)
+
+
+def _remove_old_windows(dest_dir, src):
+    """Delete the old `playwrong.cmd` if it is one of our shims (awto-play#69). Never an unrelated file."""
+    old = os.path.join(dest_dir, f"{OLD_CMD_NAME}.cmd")
+    if os.path.exists(old) and _owns_cmd(old, src):
+        os.unlink(old)
+        say(f"removed old command shim {old}")
 
 
 def _link_windows(src, dest_dir):
-    """Write `playwrong.cmd` into dest_dir (Windows has no usable symlink for a normal user). Rewrites
+    """Write `awto-play.cmd` into dest_dir (Windows has no usable symlink for a normal user). Rewrites
     a shim we own — a stale one whose repo moved — but never clobbers an unrelated file. Returns the
     path to run, or None on failure."""
-    dest = os.path.join(dest_dir, "playwrong.cmd")
+    dest = os.path.join(dest_dir, f"{CMD_NAME}.cmd")
     shim = _cmd_shim(src)
     try:
         os.makedirs(dest_dir, exist_ok=True)
@@ -159,16 +172,32 @@ def _link_windows(src, dest_dir):
         with open(dest, "w", encoding="utf-8", newline="") as f:
             f.write(shim)
         say(f"{verb} {dest} -> {src}")
+        _remove_old_windows(dest_dir, src)
         return dest
     except OSError as e:
         say(f"could not write shim into {dest_dir}: {e}")
         return None
 
 
+def _remove_old_posix(dest_dir):
+    """Delete the old `playwrong` symlink if it is ours: dangling (its shim was renamed or its repo
+    moved) or pointing at a shim named `awto-play`/`playwrong`. A real file or an unrelated link stays
+    (awto-play#69)."""
+    old = os.path.join(dest_dir, OLD_CMD_NAME)
+    if not os.path.islink(old):
+        return
+    target = os.path.realpath(old)
+    if not os.path.exists(old) or os.path.basename(target) in (CMD_NAME, OLD_CMD_NAME):
+        os.unlink(old)
+        say(f"removed old command link {old} (was {target})")
+    else:
+        say(f"left {old} alone: points at {target}, not an awto-play shim")
+
+
 def _link_posix(src, dest_dir):
-    """Symlink the checkout's `playwrong` shim into dest_dir, so a git pull updates the command too.
+    """Symlink the checkout's `awto-play` shim into dest_dir, so a git pull updates the command too.
     Returns the path to run, or None on failure."""
-    dest = os.path.join(dest_dir, "playwrong")
+    dest = os.path.join(dest_dir, CMD_NAME)
     try:
         os.makedirs(dest_dir, exist_ok=True)
         os.chmod(src, 0o755)
@@ -177,12 +206,12 @@ def _link_posix(src, dest_dir):
                 say(f"already linked: {dest}")
                 return dest
             # A symlink we own — dangling because its repo moved or was deleted, or pointing at
-            # another clone's `playwrong` shim — is ours to repoint: that is the whole reason to
+            # another clone's `awto-play` shim — is ours to repoint: that is the whole reason to
             # re-run --link after moving the repo (#68). A real file, or a link to something
             # unrelated, we must never clobber.
             ours = os.path.islink(dest) and (
                 not os.path.exists(dest)                                   # dangling: target is gone
-                or os.path.basename(os.path.realpath(dest)) == "playwrong")
+                or os.path.basename(os.path.realpath(dest)) == CMD_NAME)
             if not ours:
                 say(f"refusing to overwrite existing {dest} (points at {os.path.realpath(dest)})")
                 return None
@@ -191,6 +220,7 @@ def _link_posix(src, dest_dir):
             say(f"repointed stale link {dest} (was {old})")
         os.symlink(src, dest)
         say(f"linked {dest} -> {src}")
+        _remove_old_posix(dest_dir)
         return dest
     except OSError as e:
         say(f"could not link into {dest_dir}: {e}")
@@ -198,10 +228,11 @@ def _link_posix(src, dest_dir):
 
 
 def link_cli(dest_dir=None):
-    """Put the `playwrong` command on PATH. On POSIX a symlink to the checkout's shim; on Windows a
-    `playwrong.cmd` calling the venv python on that shim, since Windows symlinks need a privilege a
-    normal user lacks and the shebang shim is not runnable from PATH there (#62)."""
-    src = os.path.join(REPO, "playwrong")
+    """Put the `awto-play` command on PATH. On POSIX a symlink to the checkout's shim; on Windows an
+    `awto-play.cmd` calling the venv python on that shim, since Windows symlinks need a privilege a
+    normal user lacks and the shebang shim is not runnable from PATH there (#62). Removes the old
+    `playwrong` link/shim if it is ours (awto-play#69)."""
+    src = os.path.join(REPO, CMD_NAME)
     dest_dir = os.path.expanduser(dest_dir or "~/.local/bin")
     run = _link_windows(src, dest_dir) if os.name == "nt" else _link_posix(src, dest_dir)
     if run is None:
@@ -209,7 +240,7 @@ def link_cli(dest_dir=None):
     if dest_dir not in (os.environ.get("PATH") or "").split(os.pathsep):
         say(f"NOTE: {dest_dir} is not on your PATH — add it, or run {run} directly")
     else:
-        say("try it:  playwrong https://example.com")
+        say(f"try it:  {CMD_NAME} https://example.com")
     return True
 
 
@@ -329,7 +360,7 @@ def main():
     ap.add_argument("--deps", action="store_true", help="install runtime deps")
     ap.add_argument("--register", action="store_true", help="register with Claude Code")
     ap.add_argument("--link", nargs="?", const="~/.local/bin", metavar="DIR",
-                    help="symlink the `playwrong` command onto PATH (default ~/.local/bin)")
+                    help="symlink the `awto-play` command onto PATH (default ~/.local/bin)")
     ap.add_argument("--vscode", nargs="?", const=True, metavar="PATH",
                     help="also register in VSCode's OWN mcp.json (its MCP panel is a separate "
                          "registry from Claude Code's — a server registered only with `claude mcp "
@@ -358,7 +389,7 @@ def main():
     if a.deps:
         install_deps()
     if a.link:
-        say("\n── playwrong command ───────────────────────────────────────")
+        say("\n── awto-play command ───────────────────────────────────────")
         link_cli(a.link)
     healthy = run_doctor()
 

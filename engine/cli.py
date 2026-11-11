@@ -1,19 +1,19 @@
-"""cli.py — the `playwrong` command. One url in, readable page out. Nothing to start first.
+"""cli.py — the `awto-play` command. One url in, readable page out. Nothing to start first.
 
-    playwrong https://awto.au                 # text of the page
-    playwrong https://awto.au https://awto.au/x  # several, reusing the SAME warm browser
-    playwrong -j 8 url1 url2 ... url20        # 8 at a time, printed as each finishes
-    playwrong https://awto.au --links         # keep hrefs, so you can pick the next url
-    playwrong https://awto.au --html          # raw markup
-    playwrong https://awto.au --shot page.png # also save a screenshot
-    playwrong https://awto.au --json          # {text,title,url,challenge} for scripting
-    playwrong --pdf https://awto.au/doc.pdf   # a PDF from behind a bot wall, as text
-    playwrong --pdf https://awto.au/doc.pdf -o sources/doc.pdf   # ...and keep the file
-    playwrong --profile work https://awto.au  # persistent named profile (logins survive)
-    playwrong --tabs                          # who (agent@repo) has which tab open
-    playwrong --agent researcher <url>        # label this caller in the browser + --tabs
-    playwrong --status                        # is anything running?
-    playwrong --stop                          # stop the shared engine (affects everyone)
+    awto-play https://awto.au                 # text of the page
+    awto-play https://awto.au https://awto.au/x  # several, reusing the SAME warm browser
+    awto-play -j 8 url1 url2 ... url20        # 8 at a time, printed as each finishes
+    awto-play https://awto.au --links         # keep hrefs, so you can pick the next url
+    awto-play https://awto.au --html          # raw markup
+    awto-play https://awto.au --shot page.png # also save a screenshot
+    awto-play https://awto.au --json          # {text,title,url,challenge} for scripting
+    awto-play --pdf https://awto.au/doc.pdf   # a PDF from behind a bot wall, as text
+    awto-play --pdf https://awto.au/doc.pdf -o sources/doc.pdf   # ...and keep the file
+    awto-play --profile work https://awto.au  # persistent named profile (logins survive)
+    awto-play --tabs                          # who (agent@repo) has which tab open
+    awto-play --agent researcher <url>        # label this caller in the browser + --tabs
+    awto-play --status                        # is anything running?
+    awto-play --stop                          # stop the shared engine (affects everyone)
 
 **You do not manage a host:port.** The engine is a long-lived local server on a fixed default port
 (PH_PORT, 8731). The first command starts it and launches Chrome; every later command finds it
@@ -21,7 +21,7 @@ already up and reuses it — same browser, same cookies, same cleared Turnstile 
 That is the entire session model: fire one command per url, whenever, and they compound. Pass --port
 only when you deliberately want a SECOND, isolated browser.
 
-Progress notes go to stderr and the page to stdout, so `playwrong <url> > page.txt` stays clean.
+Progress notes go to stderr and the page to stdout, so `awto-play <url> > page.txt` stays clean.
 """
 import argparse
 import base64
@@ -47,7 +47,7 @@ def _shot_path(path, i, n):
 
 def main(argv=None):
     p = argparse.ArgumentParser(
-        prog="playwrong",
+        prog="awto-play",
         description="Fetch web pages through a real headed Chrome that beats Cloudflare Turnstile. "
                     "The browser starts itself and stays warm between commands.",
         epilog="Interactive driving (click/key/js/tabs) lives in engine/client.py; the MCP server "

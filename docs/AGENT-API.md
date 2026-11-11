@@ -3,7 +3,7 @@
 The raw contract of `engine/server.py`. **You probably don't need it:**
 
 - agent → MCP tools, [MCP.md](MCP.md): `fetch{url}`
-- shell → `playwrong <url>`
+- shell → `awto-play <url>`
 - Python → `from engine import connect; connect.capture(url)`
 
 All three start the engine themselves. Read on to build a client in another language, or to use an

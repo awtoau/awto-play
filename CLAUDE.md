@@ -1,4 +1,4 @@
-# awto-playwrong — project rules
+# awto-play — project rules
 
 Loaded after the global agent rules; these override the global ones where they disagree.
 
@@ -6,7 +6,7 @@ Loaded after the global agent rules; these override the global ones where they d
 
 Exempt from the global public-repo two-approval gate.
 
-- **File the issue when you find it** — no approval, no draft-then-ask round trip: `gh issue create` against `awtoau/awto-playwrong` directly.
+- **File the issue when you find it** — no approval, no draft-then-ask round trip: `gh issue create` against `awtoau/awto-play` directly.
 - **Fix it in the same session** where the fix is in scope. Don't stop at a report.
 - **Still scrub the content** (public repo): no `/home/...` or `/mnt/...` paths, no secrets, no RE mention. Repo-relative paths (`engine/server.py:202`, `tmp/nd-server.log`) are fine and preferred.
 - Show what was filed/changed afterward — the exemption is about not asking first, not working silently.

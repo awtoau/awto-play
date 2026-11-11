@@ -1,4 +1,4 @@
-"""awto-playwrong assets — reusable, content-addressed binary asset store.
+"""awto-play assets — reusable, content-addressed binary asset store.
 
 Companion to `crawl/`: where `crawl.store` content-addresses PAGES (compressed HTML text), this package
 content-addresses ASSETS (images and other binaries fetched from those pages). Same discipline —

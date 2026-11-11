@@ -80,7 +80,7 @@ def main():
 
     up = live_engines()
     if up:
-        print(f"engines still serving on {up} — stop them first with `playwrong --stop`, so this "
+        print(f"engines still serving on {up} — stop them first with `awto-play --stop`, so this "
               f"cannot close a browser that is genuinely in use.")
         return 1
 

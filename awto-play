@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
-"""playwrong — run the CLI straight from a checkout, with no install and no PATH setup:
+"""awto-play — run the CLI straight from a checkout, with no install and no PATH setup:
 
-    ./playwrong https://awto.au
+    ./awto-play https://awto.au
 
 Symlink it onto your PATH (scripts/install.py --link does this) and it works from anywhere; the
 symlink is resolved below so the repo is still found. `pip install .` also provides the same command

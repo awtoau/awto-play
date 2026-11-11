@@ -327,12 +327,12 @@ def call(op, port=None, method="POST", timeout=60.0, body=None, **kw):
             err = EngineError(
                 f"the playwrong engine on 127.0.0.1:{base_url(port).rsplit(':', 1)[1]} is not "
                 f"running — it exited, or died during this {op!r}. Any op auto-starts it, so a "
-                f"retry normally just works; `playwrong --status` confirms. (underlying: {e})")
+                f"retry normally just works; `awto-play --status` confirms. (underlying: {e})")
         elif kind == "slow":
             err = EngineError(
                 f"engine op {op!r} timed out after {timeout:.0f}s. The process is up and accepted "
                 f"the connection but did not answer, so it is wedged rather than absent: "
-                f"`playwrong --stop` clears it and the next call restarts it. Log: {SERVER_LOG}")
+                f"`awto-play --stop` clears it and the next call restarts it. Log: {SERVER_LOG}")
         else:
             err = EngineError(f"engine op {op!r} failed: {e}")
         err.kind = kind

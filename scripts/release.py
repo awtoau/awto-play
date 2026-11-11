@@ -96,9 +96,9 @@ def verify_artifact(artifact):
             say(((r.stdout or "") + (r.stderr or ""))[-800:])
             return False
         say("  `awto-playwrong` answers MCP initialize (the MCP Registry entry point)")
-        exe = os.path.join(venv, "bin", "playwrong")
+        exe = os.path.join(venv, "bin", "awto-play")
         if not os.path.exists(exe):
-            say("FAIL: no `playwrong` command was installed")
+            say("FAIL: no `awto-play` command was installed")
             return False
         env = {**os.environ, "PH_PORT": SMOKE_PORT}
         r = run([exe, SMOKE_URL, "--max-chars", "60", "-q"], capture_output=True, cwd=tmp, env=env)
@@ -144,7 +144,7 @@ def from_index(repository):
         if r.returncode != 0:
             say("install from index FAILED:", ((r.stdout or "") + (r.stderr or ""))[-1200:])
             return False
-        exe = os.path.join(venv, "bin", "playwrong")
+        exe = os.path.join(venv, "bin", "awto-play")
         env = {**os.environ, "PH_PORT": SMOKE_PORT}
         r = run([exe, SMOKE_URL, "--max-chars", "60", "-q"], capture_output=True, cwd=tmp, env=env)
         run([exe, "--stop"], capture_output=True, cwd=tmp, env=env)

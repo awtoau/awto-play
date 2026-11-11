@@ -1,7 +1,7 @@
 """engine/mcp_server.py — MCP (stdio) front-end for the playwrong engine.
 
 - A thin JSON-RPC-over-stdio proxy: each tool is one or a few HTTP ops on engine/server.py, via
-  engine/connect.py (the same code the `playwrong` CLI uses). The engine auto-starts.
+  engine/connect.py (the same code the `awto-play` CLI uses). The engine auto-starts.
 - Stdlib only, so it starts instantly and reports a broken engine install as a tool error.
 - STDOUT IS THE WIRE: diagnostics go to stderr; the engine's output to its log file.
 
@@ -58,7 +58,7 @@ def my_tab():
     """The tag of this agent's tab, opened on first use."""
     global _have_tab
     if not _have_tab:
-        # owner=: shown by `playwrong --tabs`, and how close_extra tells whose tab is whose.
+        # owner=: shown by `awto-play --tabs`, and how close_extra tells whose tab is whose.
         op("newtab", url="about:blank", tag=_MY_TAB, owner=connect.OWNER)
         _have_tab = True
     return _MY_TAB

@@ -1,5 +1,5 @@
 -- ─────────────────────────────────────────────────────────────────────────────────────────────
---  awto-playwrong crawl — the relational model now lives in code, not here.
+--  awto-play crawl — the relational model now lives in code, not here.
 -- ─────────────────────────────────────────────────────────────────────────────────────────────
 --  `crawl/db.py` defines the schema as SQLAlchemy 2.0 Core Table objects and emits the correct DDL
 --  for whichever backend you open (SQLite / Postgres / MySQL) — so there is ONE source of truth and
