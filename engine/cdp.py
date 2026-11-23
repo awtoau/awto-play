@@ -44,6 +44,7 @@ CLOSE_TIMEOUT = 0.3
 BLOCK_URLS = [] if os.environ.get("PH_BLOCK_ANALYTICS") == "0" else [
     "*google-analytics.com/*", "*googletagmanager.com/*", "*analytics.google.com/*",
     "*stats.g.doubleclick.net/*",
+    "*/cdn-cgi/zaraz/*",      # Cloudflare Zaraz: same-origin, forwards to GA4 server-side (powderhounds#534)
 ]
 
 # First hit wins. Names are looked up on PATH; absolute paths are checked as they are.
