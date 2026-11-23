@@ -47,6 +47,10 @@ BLOCK_URLS = [] if os.environ.get("PH_BLOCK_ANALYTICS") == "0" else [
     "*/cdn-cgi/zaraz/*",      # Cloudflare Zaraz: same-origin, forwards to GA4 server-side (powderhounds#534)
 ]
 
+# Sent on every request so our traffic is identifiable in the site's Cloudflare logs; pages and bot
+# checks ignore unknown headers. PH_CHECK_HEADER=0 turns it off (powderhounds#534).
+CHECK_HEADER = {} if os.environ.get("PH_CHECK_HEADER") == "0" else {"X-Awto-Check": "powderhounds"}
+
 # First hit wins. Names are looked up on PATH; absolute paths are checked as they are.
 CHROME_CANDIDATES = {
     "Linux": ["google-chrome", "google-chrome-stable", "chromium", "chromium-browser",
@@ -498,6 +502,10 @@ class Tab:
                 if BLOCK_URLS and self.type in ("", "page"):
                     await self.browser.send("Network.enable", session_id=self.session_id)
                     await self.browser.send("Network.setBlockedURLs", {"urls": BLOCK_URLS},
+                                            session_id=self.session_id)
+                if CHECK_HEADER and self.type in ("", "page"):
+                    await self.browser.send("Network.enable", session_id=self.session_id)
+                    await self.browser.send("Network.setExtraHTTPHeaders", {"headers": CHECK_HEADER},
                                             session_id=self.session_id)
             a = self._attaching = asyncio.ensure_future(go())
         await asyncio.shield(a)
