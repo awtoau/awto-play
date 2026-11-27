@@ -109,7 +109,7 @@ def protocol_tests(c):
                              "clientInfo": {"name": "selftest", "version": "0"}})
     res = r.get("result") or {}
     ok("initialize returns a result", "result" in r, json.dumps(r)[:200])
-    ok("serverInfo.name == playwrong", res.get("serverInfo", {}).get("name") == "playwrong")
+    ok("serverInfo.name == awto-play", res.get("serverInfo", {}).get("name") == "awto-play")
     ok("protocolVersion echoed", res.get("protocolVersion") == "2025-06-18")
     ok("declares tools capability", "tools" in (res.get("capabilities") or {}))
     ok("ships instructions", len(res.get("instructions") or "") > 50)
@@ -518,7 +518,7 @@ def slow_page_tests(c):
 
 
 def cloudflare_test(c):
-    """The whole reason playwrong exists: one call gets a page that plain HTTP cannot."""
+    """The whole reason awto-play exists: one call gets a page that plain HTTP cannot."""
     say(f"    fetching {CF_URL} — a real Turnstile wall (slow: the solve loop clicks and waits)")
     t0 = time.monotonic()
     r = c.call("fetch", url=CF_URL, tries=25)

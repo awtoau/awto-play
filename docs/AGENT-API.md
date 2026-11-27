@@ -129,9 +129,9 @@ await browser.aclose()                               # your socket only; Chrome 
 
 ## Logs
 
-In the data dir (the checkout's `tmp/`, or `$XDG_CACHE_HOME/playwrong`):
+In the data dir (the checkout's `tmp/`, or `$XDG_CACHE_HOME/awto-play`):
 
 - `nd-server.log`: `server_start`, `nd_started`, `op_done op= ms= rss_before_mb=`, `op_err`, and `mem`
   every 60 s. A `server_start` with no `nd_started` usually means no op has asked for Chrome yet.
 - `chrome.log`: Chrome's own output, for a launch that fails.
-- `logs/playwrong-engine.log`: the spawned process's stdout/stderr, including startup tracebacks.
+- `logs/awto-play-engine.log`: the spawned process's stdout/stderr, including startup tracebacks.

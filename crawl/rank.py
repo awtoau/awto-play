@@ -8,7 +8,7 @@ priority = sitemap + shape + opr, each in [0, 1]:
 - opr: OpenPageRank domain rank / 10, when a key is in ~/.config/awto/secrets.yaml
   (section `openpagerank`, field `password` or `api_key`). Without one it is 0 and says so.
 
-Every fetch goes through playwrong (engine.connect.download); `fetch` is injectable for tests.
+Every fetch goes through awto-play (engine.connect.download); `fetch` is injectable for tests.
 """
 import gzip
 import json
@@ -48,7 +48,7 @@ def shape_score(url, prefer=(), avoid=()):
 
 
 def _download(url, port=None, **kw):
-    """Bytes at url through playwrong (engine on `port`), via a scratch file in connect.DATA (never
+    """Bytes at url through awto-play (engine on `port`), via a scratch file in connect.DATA (never
     the package dir, which is site-packages when installed)."""
     fd, path = tempfile.mkstemp(prefix="rank-", dir=connect.DATA)
     os.close(fd)

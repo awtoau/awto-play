@@ -1,6 +1,6 @@
 """cdp.py — minimal Chrome DevTools Protocol client: launch/attach Chrome, flat sessions, raw JSON.
 
-Replaces the vendored nodriver (AGPL, issue #41). Only what playwrong uses:
+Replaces the vendored nodriver (AGPL, issue #41). Only what awto-play uses:
   - one websocket to the browser target; each tab is a flattened session on it (no socket per tab)
   - send(method, params) -> result dict; events dispatched by method, per session
   - typed errors: ConnectionLost, CDPError (Chrome's own message kept), JSError, TargetGone
@@ -77,7 +77,7 @@ CHROME_FLAGS = [
     "--disable-features=IsolateOrigins,site-per-process",
 ]
 
-PROFILE_PREFIX = "playwrong-profile-"
+PROFILE_PREFIX = "awto-play-profile-"
 
 
 class CDPError(RuntimeError):
@@ -166,7 +166,7 @@ async def launch(headless=False, user_data_dir=None, extra_args=None, log_path=N
     # is the endpoint, so a port lost to another process between _free_port() and the bind can
     # never connect us to someone else's browser.
     if not log_path:
-        fd, log_path = tempfile.mkstemp(prefix="playwrong-chrome-", suffix=".log")
+        fd, log_path = tempfile.mkstemp(prefix="awto-play-chrome-", suffix=".log")
         os.close(fd)
         own_log = True
     else:

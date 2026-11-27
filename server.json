@@ -1,23 +1,23 @@
 {
   "$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
-  "name": "io.github.awtoau/awto-playwrong",
-  "title": "playwrong",
+  "name": "io.github.awtoau/awto-play",
+  "title": "awto-play",
   "description": "Fetch, search, PDF and download through one shared headed Chrome that clears Cloudflare Turnstile",
   "version": "0.1.0",
-  "websiteUrl": "https://github.com/awtoau/awto-playwrong",
+  "websiteUrl": "https://github.com/awtoau/awto-play",
   "repository": {
-    "url": "https://github.com/awtoau/awto-playwrong",
+    "url": "https://github.com/awtoau/awto-play",
     "source": "github",
     "id": "1270724723"
   },
   "icons": [
     {
-      "src": "https://raw.githubusercontent.com/awtoau/awto-playwrong/main/docs/logo-256.png",
+      "src": "https://raw.githubusercontent.com/awtoau/awto-play/main/docs/logo-256.png",
       "mimeType": "image/png",
       "sizes": ["256x256"]
     },
     {
-      "src": "https://raw.githubusercontent.com/awtoau/awto-playwrong/main/docs/logo.svg",
+      "src": "https://raw.githubusercontent.com/awtoau/awto-play/main/docs/logo.svg",
       "mimeType": "image/svg+xml",
       "sizes": ["any"]
     }
@@ -26,7 +26,7 @@
     {
       "registryType": "pypi",
       "registryBaseUrl": "https://pypi.org",
-      "identifier": "awto-playwrong",
+      "identifier": "awto-play",
       "version": "0.1.0",
       "runtimeHint": "uvx",
       "transport": {"type": "stdio"}

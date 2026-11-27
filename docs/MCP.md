@@ -1,4 +1,4 @@
-# playwrong as an MCP server
+# awto-play as an MCP server
 
 Register once and the browser tools appear in the agent's tool list, already described and starting
 the engine themselves. Nothing to read first, no server to start, no tabs to track.
@@ -42,7 +42,7 @@ python3.14t -m venv .venv                                              # 3.14+; 
 .venv/bin/python scripts/mcp_selftest.py                               # prove it end to end
 ```
 
-Restart the MCP client. The tools appear as `mcp__playwrong__fetch` and so on. Requirements are
+Restart the MCP client. The tools appear as `mcp__awto-play__fetch` and so on. Requirements are
 listed in the [README](../README.md#install); `python scripts/doctor.py` checks them all and prints
 the fix command for anything missing.
 
@@ -57,8 +57,7 @@ py -3.14 -m venv .venv
 - The engine starts with no console window, outside the MCP client's job object, so it outlives the agent.
 - Not yet verified on real Windows hardware: report what breaks against `awtoau/awto-play`.
 
-From an installed package, the entry point is `awto-playwrong` (or `playwrong-mcp`), e.g.
-`uvx awto-playwrong`.
+From an installed package, the entry point is `awto-play-mcp`, e.g. `uvx --from awto-play awto-play-mcp`.
 
 ### VS Code has a separate registry
 
@@ -87,7 +86,7 @@ block with `python scripts/install.py --print-config`:
 ```json
 {
   "mcpServers": {
-    "playwrong": {
+    "awto-play": {
       "command": "/abs/path/to/.venv/bin/python",
       "args": ["/abs/path/to/awto-play/engine/mcp_server.py"]
     }
@@ -105,7 +104,7 @@ block with `python scripts/install.py --print-config`:
 
 - By default each Chrome launch gets a throwaway profile.
 - To keep a profile, set `PH_PROFILE=work` in the MCP entry's `env` (or `awto-play --profile work`).
-  It lives at `$XDG_DATA_HOME/playwrong/profiles/work`.
+  It lives at `$XDG_DATA_HOME/awto-play/profiles/work`.
 - Each profile name gets its own engine on its own port derived from the name. A Chrome profile is
   fixed at launch, so one engine serves one profile. `PH_PORT`, if set, takes precedence (#54).
 - A stale `SingletonLock` left by a crash is cleared automatically when its owner process is gone.
@@ -250,7 +249,7 @@ Chrome's worth of memory. Each agent gets its own **tagged tab** automatically:
   Before tags, one agent's `goto` moved the shared active tab and another agent's read returned the
   wrong page with no error. `scripts/concurrency_test.py` guards this.
 - The owner label is `agent@repo:pid`, guessed from the program and git repo. Override it with
-  `PLAYWRONG_AGENT` in the entry's env, or `awto-play --agent NAME`.
+  `PH_AGENT` in the entry's env, or `awto-play --agent NAME`.
 - `PH_TAB_LABEL=1` on the engine also prefixes it to the **browser tab title**
   (`⟦claude@awto-vyvanse:41792⟧ AWTO | …`). Off by default: `document.title` is visible to the page
   and its analytics (#55). The API strips it from every title it returns.
@@ -299,7 +298,7 @@ your own CDP client instead: see [AGENT-API.md](AGENT-API.md#parallel-tabs-attac
 - **Stdlib only.** `mcp_server.py` imports nothing third-party, so it starts instantly and can report
   a broken engine install as a tool error.
 - **stdout is the wire.** Diagnostics go to stderr. The spawned engine's output goes to
-  `logs/playwrong-engine.log`.
+  `logs/awto-play-engine.log`.
 - **`fetch` can't leak tabs.** Open and close happen in one call, and the close is checked against a
   refreshed tab list.
 - **`shutdown` is not a tool.** Stopping the shared engine would kill every other agent's session.
@@ -310,11 +309,11 @@ your own CDP client instead: see [AGENT-API.md](AGENT-API.md#parallel-tabs-attac
 |---|---|
 | Works in Claude Code, **VS Code panel empty** | Separate registries: `install.py --vscode`, then reload the window. |
 | Ran `--vscode`, panel *still* empty | The window's Settings Profile has its own `mcp.json`. `--vscode` writes every profile: re-run it and reload. |
-| Chrome windows piling up | Orphans of a dead engine: `python scripts/cleanup_orphans.py` (`--kill` closes them). Only engine/playwrong profiles can match. |
+| Chrome windows piling up | Orphans of a dead engine: `python scripts/cleanup_orphans.py` (`--kill` closes them). Only engine/awto-play profiles can match. |
 | `TabCrashed` / `renderer was killed` | That tab ran out of memory under the cap (#28). `close_tab` it; other tabs are fine. `MemoryHighWater` on a new tab: close tabs you no longer need. |
 | Engine RSS climbing, host swapping | `status` shows `rss_mb`, `fds`, `cdp_sockets`. Sockets far above the tab count means a leak (#23). Run `scripts/engine_inspect.py`. Engine RSS above `PH_RSS_LIMIT` (2G) self-restarts. |
 | Tools missing after registering | Restart the MCP client; `claude mcp list`. |
-| "exited during startup" / "did not bind" | The error includes the end of `logs/playwrong-engine.log`. Run `python scripts/doctor.py`. |
+| "exited during startup" / "did not bind" | The error includes the end of `logs/awto-play-engine.log`. Run `python scripts/doctor.py`. |
 | "browser connection lost" | The browser died. The next op relaunches it; if this persists, the error names why. |
 | Browser never appears | No display. The engine adopts the user's X/Wayland session; with none at all, it fails with `no display: …`. |
 | Port 8731 taken | Register with `--port 8732`, or export `PH_PORT`. |

@@ -10,7 +10,7 @@ host:port is pinned AND a fresh handshake shows the pinned key; every other erro
   attack, not a device.
 - Not --ignore-certificate-errors-spki-list: Chrome lists it as a bad flag and shows an infobar on
   every tab, which shrinks the viewport on every site.
-- The store is a JSON file (PH_TRUST_FILE, default $XDG_DATA_HOME/playwrong/trusted-certs.json),
+- The store is a JSON file (PH_TRUST_FILE, default $XDG_DATA_HOME/awto-play/trusted-certs.json),
   re-read on every decision, so a pin added by any engine or the CLI applies without a restart.
 """
 import base64
@@ -33,7 +33,7 @@ def store_path():
     if p:
         return os.path.expanduser(p)
     base = os.environ.get("XDG_DATA_HOME") or os.path.expanduser("~/.local/share")
-    return os.path.join(base, "playwrong", "trusted-certs.json")
+    return os.path.join(base, "awto-play", "trusted-certs.json")
 
 
 def endpoint(url):

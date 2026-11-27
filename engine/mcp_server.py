@@ -1,4 +1,4 @@
-"""engine/mcp_server.py — MCP (stdio) front-end for the playwrong engine.
+"""engine/mcp_server.py — MCP (stdio) front-end for the awto-play engine.
 
 - A thin JSON-RPC-over-stdio proxy: each tool is one or a few HTTP ops on engine/server.py, via
   engine/connect.py (the same code the `awto-play` CLI uses). The engine auto-starts.
@@ -18,9 +18,9 @@ from engine import connect  # noqa: E402
 from engine.connect import EngineError, call, capture, is_challenge, render  # noqa: E402
 
 PORT = connect.default_port()
-NAME = "playwrong"
+NAME = "awto-play"
 try:
-    VERSION = importlib.metadata.version("awto-playwrong")
+    VERSION = importlib.metadata.version("awto-play")
 except importlib.metadata.PackageNotFoundError:
     VERSION = "0.0.0+checkout"        # running from a checkout that was never pip-installed
 
@@ -497,7 +497,7 @@ TOOLS = [
 ]
 BY_NAME = {t["name"]: t for t in TOOLS}
 
-INSTRUCTIONS = """playwrong drives ONE shared, long-running, headed Chrome that beats Cloudflare
+INSTRUCTIONS = """awto-play drives ONE shared, long-running, headed Chrome that beats Cloudflare
 Turnstile. `fetch` is the one-call answer for a single page.
 
 USE IT FOR EVERY URL — including a url you already have, a raw file, or one that looks simple. Not

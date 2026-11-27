@@ -96,7 +96,7 @@ graph.image_pages(d, kind="map")        # pages referencing an image of a kind
    python -m assets.cache --root /path/assets --host awto.au --dry-run
    python -m assets.cache --root /path/assets --host awto.au
    ```
-   Default glob is the engine's throwaway profiles (`<tempdir>/playwrong-profile-*`); for a named profile pass `--profiles-glob`.
+   Default glob is the engine's throwaway profiles (`<tempdir>/awto-play-profile-*`); for a named profile pass `--profiles-glob`.
 2. **Re-download** each `page_asset.img_url`, then `store.store_asset(...)` + `d.upsert_asset(sa)` + `d.link_page_asset(page_sha, img_url, asset_sha=sa.sha256)`.
 3. **`Network.getResponseBody` during the crawl** — least reliable; bodies get evicted ([lessons](../docs/lessons.md)).
 

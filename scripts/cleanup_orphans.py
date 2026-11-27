@@ -5,9 +5,9 @@ it. They are invisible (headed but easily lost behind other windows), they never
 and they are expensive: 14 of them were holding 15.7 GB here.
 
 Safety: this ONLY touches Chrome processes whose `--user-data-dir` is an engine temp profile
-(`<tmp>/playwrong-profile-*`, or `/tmp/uc_*` from before #41) or a playwrong profile dir, AND only
-when no engine is currently serving. Your own browser uses a real profile directory and can never
-match. Nothing is killed without saying so.
+(`<tmp>/awto-play-profile-*`, or `/tmp/uc_*` from before #41) or an awto-play named profile dir, AND
+only when no engine is currently serving. Your own browser uses a real profile directory and can
+never match. Nothing is killed without saying so.
 
     python scripts/cleanup_orphans.py            # report only
     python scripts/cleanup_orphans.py --kill     # close them
@@ -25,11 +25,11 @@ REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, REPO)
 from engine import cdp, connect  # noqa: E402
 
-# Engine temp profiles (uc_* = nodriver's, pre-#41), plus playwrong's named ones. Anything else is
+# Engine temp profiles (uc_* = nodriver's, pre-#41), plus awto-play's named ones. Anything else is
 # somebody's real browser and is never a candidate.
 TEMP_PROFILE = re.compile(rf"^{re.escape(tempfile.gettempdir())}/({cdp.PROFILE_PREFIX}|uc_)")
 PROFILE_RE = re.compile(rf"--user-data-dir=({re.escape(tempfile.gettempdir())}/"
-                        rf"(?:{cdp.PROFILE_PREFIX}|uc_)[^\s]*|[^\s]*/playwrong/profiles/[^\s]*)")
+                        rf"(?:{cdp.PROFILE_PREFIX}|uc_)[^\s]*|[^\s]*/awto-play/profiles/[^\s]*)")
 PORTS = [8731] + [8739, 8741, 8799] + list(range(8740, 8790))
 
 
@@ -46,7 +46,7 @@ def live_engines():
 
 
 def orphan_groups():
-    """{profile_dir: [pids]} for every Chrome running on a playwrong-style profile."""
+    """{profile_dir: [pids]} for every Chrome running on an awto-play-style profile."""
     try:
         out = subprocess.run(["ps", "-eo", "pid=,args="], capture_output=True, text=True).stdout
     except OSError:

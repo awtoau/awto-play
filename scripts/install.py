@@ -1,4 +1,4 @@
-"""install.py — set playwrong up on a fresh machine and register it as an MCP server.
+"""install.py — set awto-play up on a fresh machine and register it as an MCP server.
 
     python scripts/install.py                 # check + show exactly what would happen (no changes)
     python scripts/install.py --deps          # install the two runtime deps
@@ -44,7 +44,7 @@ def say(*a):
     _log.append(line)
 
 
-def mcp_entry(name="playwrong", port=None):
+def mcp_entry(name="awto-play", port=None):
     """The MCP server definition. sys.executable is deliberate: the interpreter running install.py is
     the one that has the deps, and an MCP client starts the server with no shell and no PATH of
     yours — a bare "python" would be a coin flip."""
@@ -244,12 +244,18 @@ def link_cli(dest_dir=None):
     return True
 
 
+OLD_MCP_NAME = "playwrong"   # pre-#69 server name; removed on register so no stale duplicate lingers
+
+
 def register_via_cli(name, entry, scope):
     claude = shutil.which("claude")
     if not claude:
         return False, "the `claude` CLI is not on PATH"
     subprocess.run([claude, "mcp", "remove", name, "-s", scope],
                    capture_output=True, text=True)          # idempotent: replace any previous entry
+    if name != OLD_MCP_NAME:
+        subprocess.run([claude, "mcp", "remove", OLD_MCP_NAME, "-s", scope],
+                       capture_output=True, text=True)       # drop the pre-rename registration too
     cmd = [claude, "mcp", "add", name, "-s", scope]
     for k, v in (entry.get("env") or {}).items():
         cmd += ["-e", f"{k}={v}"]
@@ -367,7 +373,7 @@ def main():
                          "add` will not appear there). Defaults to every VSCode config found.")
     ap.add_argument("--scope", default="user", choices=["local", "user", "project"],
                     help="claude mcp scope (default user = available in every project)")
-    ap.add_argument("--name", default="playwrong", help="MCP server name (tools appear as "
+    ap.add_argument("--name", default="awto-play", help="MCP server name (tools appear as "
                                                         "mcp__<name>__fetch etc.)")
     ap.add_argument("--port", type=int, help="pin the engine to a non-default PH_PORT")
     ap.add_argument("--print-config", action="store_true", help="print the JSON block and exit")
@@ -383,7 +389,7 @@ def main():
         print(json.dumps({"mcpServers": {name: entry}}, indent=2))
         return 0
 
-    say(f"playwrong install — repo {REPO}")
+    say(f"awto-play install — repo {REPO}")
     say(f"python {sys.version.split()[0]} at {sys.executable}\n")
 
     if a.deps:

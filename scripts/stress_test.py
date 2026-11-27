@@ -61,7 +61,7 @@ def t_duplicate_urls():
 
 def t_bad_urls():
     """A batch of things that cannot load must not hang or poison the good ones."""
-    urls = ["https://example.com", "https://no-such-host-zzz-playwrong.invalid",
+    urls = ["https://example.com", "https://no-such-host-zzz-awtoplay.invalid",
             "https://example.org/404-definitely-missing"]
     job = connect.prefetch(urls, concurrency=3, timeout=15, port=PORT)
     got, t0 = [], time.monotonic()

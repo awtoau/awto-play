@@ -64,9 +64,9 @@ def owner_label():
     One shared browser plus several agents means the obvious question, looking at a window full of
     tabs, is "who opened THAT one?" — so every tab carries this. It is derived automatically because
     an identity you have to remember to pass is an identity that will be missing exactly when you
-    need it; PLAYWRONG_AGENT overrides the guessed name when you want something specific.
+    need it; PH_AGENT overrides the guessed name when you want something specific.
     """
-    agent = (os.environ.get("PLAYWRONG_AGENT") or "").strip()
+    agent = (os.environ.get("PH_AGENT") or "").strip()
     if not agent:
         argv0 = os.path.basename(sys.argv[0] or "")
         # argv[0] is "-c" for `python -c` and "" for a REPL — neither identifies anything.
@@ -124,14 +124,14 @@ def data_dir():
                 return cand
         except OSError:
             pass
-    d = os.path.join(os.environ.get("XDG_CACHE_HOME") or os.path.expanduser("~/.cache"), "playwrong")
+    d = os.path.join(os.environ.get("XDG_CACHE_HOME") or os.path.expanduser("~/.cache"), "awto-play")
     os.makedirs(d, exist_ok=True)
     return d
 
 
 DATA = data_dir()
 LOGDIR = os.path.join(DATA, "logs")
-SERVER_LOG = os.path.join(LOGDIR, "playwrong-engine.log")
+SERVER_LOG = os.path.join(LOGDIR, "awto-play-engine.log")
 
 
 def default_port():
@@ -325,7 +325,7 @@ def call(op, port=None, method="POST", timeout=60.0, body=None, **kw):
         kind = _transport_kind(e, port, timeout)
         if kind == "gone":
             err = EngineError(
-                f"the playwrong engine on 127.0.0.1:{base_url(port).rsplit(':', 1)[1]} is not "
+                f"the awto-play engine on 127.0.0.1:{base_url(port).rsplit(':', 1)[1]} is not "
                 f"running — it exited, or died during this {op!r}. Any op auto-starts it, so a "
                 f"retry normally just works; `awto-play --status` confirms. (underlying: {e})")
         elif kind == "slow":
@@ -831,7 +831,7 @@ def _download_in_browser(url, path, port=None, on_start=None, solve=True, tries=
             f" const r = await fetch({json.dumps(url)}, {{credentials: 'include', signal: c.signal,"
             f" headers: {json.dumps(extra_headers or {})}}});"
             " const b = new Uint8Array(await r.arrayBuffer()); clearTimeout(t);"
-            " window.__playwrong_dl = b;"
+            " window.__awto_play_dl = b;"
             " return {status: r.status, ok: r.ok, size: b.length, url: r.url,"
             " type: r.headers.get('content-type') || ''}; })()")).get("result") or {}
         if not head.get("ok"):
@@ -840,7 +840,7 @@ def _download_in_browser(url, path, port=None, on_start=None, solve=True, tries=
         with open(path, "wb") as f:
             for off in range(0, head["size"], BROWSER_CHUNK):
                 b64 = call("js", port=port, tab=tag, timeout=CHUNK_TIMEOUT, expr=(
-                    f"(() => {{ const s = window.__playwrong_dl.subarray({off}, {off + BROWSER_CHUNK});"
+                    f"(() => {{ const s = window.__awto_play_dl.subarray({off}, {off + BROWSER_CHUNK});"
                     " let bin = ''; for (let i = 0; i < s.length; i += 0x8000)"
                     " bin += String.fromCharCode.apply(null, s.subarray(i, i + 0x8000));"
                     " return btoa(bin); })()")).get("result") or ""

@@ -42,7 +42,7 @@ PORT = int(os.environ.get("PH_PORT", "8731"))
 
 def profile_dir():
     """Chrome's user-data-dir: PH_PROFILE_DIR (a path), PH_PROFILE (a name, under
-    $XDG_DATA_HOME/playwrong/profiles/), or None = a throwaway profile per launch (the default)."""
+    $XDG_DATA_HOME/awto-play/profiles/), or None = a throwaway profile per launch (the default)."""
     d = os.environ.get("PH_PROFILE_DIR")
     if d:
         return os.path.expanduser(d)
@@ -50,7 +50,7 @@ def profile_dir():
     if not name:
         return None
     base = os.environ.get("XDG_DATA_HOME") or os.path.expanduser("~/.local/share")
-    d = os.path.join(base, "playwrong", "profiles", name)
+    d = os.path.join(base, "awto-play", "profiles", name)
     os.makedirs(d, exist_ok=True)
     return d
 
@@ -627,12 +627,12 @@ class ND:
         try: return len(self.browser.tabs) if self.browser is not None else 0
         except Exception: return 0
     def _publish_cdp(self):
-        """Record the CDP endpoint (the `cdp` op, tmp/playwrong-cdp.json) so other processes can
+        """Record the CDP endpoint (the `cdp` op, tmp/awto-play-cdp.json) so other processes can
         attach to this same browser and drive their own tabs."""
         host, port = self.browser.host, self.browser.port
         self.cdp_endpoint = {"host": host, "port": port, "http": f"http://{host}:{port}"}
         try:
-            with open(os.path.join(TMP, "playwrong-cdp.json"), "w") as f:
+            with open(os.path.join(TMP, "awto-play-cdp.json"), "w") as f:
                 json.dump(self.cdp_endpoint, f)
         except OSError as e:
             log("publish_cdp_err", e=str(e)[:80])

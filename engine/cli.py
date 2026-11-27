@@ -66,7 +66,7 @@ def main(argv=None):
                         "checkout isn't writable). Use it to keep a document: -o sources/doc.pdf")
     p.add_argument("--agent", metavar="NAME",
                    help="how this caller is labelled in tab titles and --tabs (default: guessed "
-                        "from the program and the git repo you are in). Same as PLAYWRONG_AGENT.")
+                        "from the program and the git repo you are in). Same as PH_AGENT.")
     p.add_argument("--tabs", action="store_true",
                    help="list every open tab with the agent and repo that opened it")
     p.add_argument("--profile", metavar="NAME",
@@ -101,7 +101,7 @@ def main(argv=None):
     note = None if a.quiet else _note
     if a.agent:
         # Set before anything derives OWNER, so the label applies to tabs opened by this run.
-        os.environ["PLAYWRONG_AGENT"] = a.agent
+        os.environ["PH_AGENT"] = a.agent
         connect.OWNER = connect.owner_label()
 
     if a.stop:

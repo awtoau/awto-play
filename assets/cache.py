@@ -1,6 +1,6 @@
 """assets.cache — recover image bytes from Chrome's on-disk Simple Cache. ZERO re-fetch.
 
-The shared playwrong Chrome downloads every image it renders (when images aren't network-blocked) and
+The shared awto-play Chrome downloads every image it renders (when images aren't network-blocked) and
 keeps the response body in its Simple Cache under `<profile>/Default/Cache/Cache_Data/<hash>_0`. This
 module walks those entry files, extracts the original image bytes, and hands them to a caller-supplied
 sink (typically assets.store.store_asset) — no network, faithful original bytes (correct sha).
@@ -25,7 +25,7 @@ Usage:
     stats = cache.harvest(sink, url_filter=lambda u: 'mysite.com' in u)
 
 CLI:
-    python -m assets.cache --profiles-glob '/tmp/playwrong-profile-*' --root /path/assets --host mysite.com [--dry-run]
+    python -m assets.cache --profiles-glob '/tmp/awto-play-profile-*' --root /path/assets --host mysite.com [--dry-run]
 """
 import glob
 import io
@@ -44,7 +44,7 @@ HEADER_FMT = "<QIII I"                                  # magic u64|version u32|
 HEADER_SIZE = 24
 IMG_EXT_HINT = (".jpg", ".jpeg", ".png", ".gif", ".webp", ".bmp", ".svg")
 # The engine's throwaway profiles (engine/cdp.py PROFILE_PREFIX). A PH_PROFILE one: pass its path.
-PROFILES_GLOB = f"{tempfile.gettempdir()}/playwrong-profile-*"
+PROFILES_GLOB = f"{tempfile.gettempdir()}/awto-play-profile-*"
 # image magic bytes — so we recover even images served without a file extension in the URL.
 _SIGS = (
     (b"\xff\xd8\xff", "image/jpeg"), (b"\x89PNG\r\n\x1a\n", "image/png"),

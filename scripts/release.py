@@ -74,7 +74,7 @@ def verify_artifact(artifact):
     """
     name = os.path.basename(artifact)
     say(f"\n── verify {name} ───────────────────────────────")
-    with tempfile.TemporaryDirectory(prefix="playwrong-verify-") as tmp:
+    with tempfile.TemporaryDirectory(prefix="awto-play-verify-") as tmp:
         venv = os.path.join(tmp, "venv")
         r = run([sys.executable, "-m", "venv", venv], capture_output=True)
         if r.returncode != 0:
@@ -85,17 +85,18 @@ def verify_artifact(artifact):
         if r.returncode != 0:
             say("install FAILED:", ((r.stdout or "") + (r.stderr or ""))[-1200:])
             return False
-        mcp = os.path.join(venv, "bin", "awto-playwrong")
+        mcp = os.path.join(venv, "bin", "awto-play-mcp")
         init = json.dumps({"jsonrpc": "2.0", "id": 1, "method": "initialize", "params": {
             "protocolVersion": "2025-06-18", "capabilities": {},
             "clientInfo": {"name": "release", "version": "0"}}}) + "\n"
         # Answers from stdlib alone, no browser: ~0.3 s of interpreter start. 10 s = a hung server.
         r = run([mcp], input=init, capture_output=True, cwd=tmp, timeout=10)
-        if '"name": "playwrong"' not in (r.stdout or ""):
-            say("FAIL: `awto-playwrong` (what `uvx awto-playwrong` runs) did not answer MCP initialize:")
+        if '"name": "awto-play"' not in (r.stdout or ""):
+            say("FAIL: `awto-play-mcp` (what `uvx --from awto-play awto-play-mcp` runs) did not answer "
+                "MCP initialize:")
             say(((r.stdout or "") + (r.stderr or ""))[-800:])
             return False
-        say("  `awto-playwrong` answers MCP initialize (the MCP Registry entry point)")
+        say("  `awto-play-mcp` answers MCP initialize (the MCP Registry entry point)")
         exe = os.path.join(venv, "bin", "awto-play")
         if not os.path.exists(exe):
             say("FAIL: no `awto-play` command was installed")
@@ -131,7 +132,7 @@ def from_index(repository):
     index = {"test-pypi": "https://test.pypi.org/simple/",
              "pypi": "https://pypi.org/simple/"}[repository]
     say(f"\n── install from {index} ────────────────────────────────")
-    with tempfile.TemporaryDirectory(prefix="playwrong-index-") as tmp:
+    with tempfile.TemporaryDirectory(prefix="awto-play-index-") as tmp:
         venv = os.path.join(tmp, "venv")
         run([sys.executable, "-m", "venv", venv], capture_output=True)
         pip = os.path.join(venv, "bin", "pip")
@@ -139,7 +140,7 @@ def from_index(repository):
         if repository == "test-pypi":
             # TestPyPI does not mirror real dependencies; let pip fall back to PyPI for those.
             cmd += ["--extra-index-url", "https://pypi.org/simple/"]
-        cmd += ["awto-playwrong"]
+        cmd += ["awto-play"]
         r = run(cmd, capture_output=True)
         if r.returncode != 0:
             say("install from index FAILED:", ((r.stdout or "") + (r.stderr or ""))[-1200:])

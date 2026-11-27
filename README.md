@@ -1,6 +1,6 @@
 # awto-play
 
-<!-- mcp-name: io.github.awtoau/awto-playwrong -->
+<!-- mcp-name: io.github.awtoau/awto-play -->
 
 **Fetch the pages that won't let you fetch them.**
 
@@ -138,7 +138,7 @@ awto-play --status | --stop
 | `--no-solve` / `--tries N` | don't auto-clear Cloudflare / max solve iterations (default 20) |
 | `--dismiss-cookies` | best-effort click of a cookie-consent banner (OneTrust, Cookiebot, generic "Accept all") |
 | `--profile NAME` | persistent profile; each name gets its own engine on a stable port |
-| `--agent NAME` | how this caller is labelled in `--tabs` (default: guessed; `PLAYWRONG_AGENT`) |
+| `--agent NAME` | how this caller is labelled in `--tabs` (default: guessed; `PH_AGENT`) |
 | `--tabs` | list every open tab with its owner |
 | `--port N` | use/start an engine on another port (a second, isolated browser) |
 | `-q`, `--quiet` | no progress notes on stderr |
@@ -241,13 +241,13 @@ resolves. A real Chrome over raw CDP passes. See [docs/lessons.md](docs/lessons.
 | `PH_CHROME` | lookup | Chrome binary |
 | `PH_DISPLAY` | desktop | `xvfb`: headed Chrome on the engine's own Xvfb |
 | `PH_HEADLESS` | off | `1`: headless. DuckDuckGo and Turnstile block it (#34). |
-| `PLAYWRONG_AGENT` | guessed | the owner label on your tabs |
+| `PH_AGENT` | guessed | the owner label on your tabs |
 | `PH_TAB_LABEL` | off | `1`: also write the owner into the tab title. The page can read it (#55). |
 | `PH_BLOCK_ANALYTICS` | on | `0`: stop blocking Google Analytics / Tag Manager requests on every tab (`engine/cdp.py` `BLOCK_URLS`). Agent page loads otherwise count as visitors in the site owner's GA4. Scripts and beacons only, not iframe documents. |
 | `PH_MEMORY_MAX`, `PH_MEMORY_HIGH_WATER`, `PH_RSS_LIMIT`, `PH_CHROME_MAX_TABS`, `PH_CHROME_MAX_FETCHES`, `PH_CRAWL_MEMORY_MAX` | see [Memory](#memory) | |
 | `PH_RIGHTMON_BOUNDS` | `0,0,1280,720` | `client.py rightmon` window placement, `x,y,w,h` |
 | `PH_OUT_DIR` | `./tmp` | `crawl.drive` screenshots |
-| `PH_TRUST_FILE` | `$XDG_DATA_HOME/playwrong/trusted-certs.json` | the certificate pin store, shared by every engine. See [Certificate pins](#certificate-pins). |
+| `PH_TRUST_FILE` | `$XDG_DATA_HOME/awto-play/trusted-certs.json` | the certificate pin store, shared by every engine. See [Certificate pins](#certificate-pins). |
 | `PH_TEST_HOOKS` | off | `1`: test-only ops (`recovery_test.py`, `memory_test.py`) |
 
 ### Certificate pins
@@ -273,14 +273,14 @@ host:port presents now (`engine/certpin.py`).
 
 ### Files and logs
 
-Everything goes in the **data dir**: the checkout's `tmp/`, or `$XDG_CACHE_HOME/playwrong` when the
+Everything goes in the **data dir**: the checkout's `tmp/`, or `$XDG_CACHE_HOME/awto-play` when the
 checkout isn't writable (an installed package).
 
 | File | What |
 |---|---|
 | `nd-server.log` | structured engine log: one line per op with RSS (`op_done`), `mem` every 60 s, errors |
 | `chrome.log` | Chrome's own stdout/stderr, truncated per launch |
-| `logs/playwrong-engine.log` | the spawned engine's stdout/stderr, including startup failures |
+| `logs/awto-play-engine.log` | the spawned engine's stdout/stderr, including startup failures |
 | `logs/search.log` | one JSON line per search attempt (engine, outcome, n) |
 
 Logs roll at 20 MB, keeping one `.1` backup (#39).
@@ -316,7 +316,7 @@ Crawl dependencies: `pip install -e ".[crawl]"` (SQLAlchemy, psycopg, pymysql, z
 - SQLAlchemy: `DISABLE_SQLALCHEMY_CEXT=1 pip install --no-binary sqlalchemy "sqlalchemy>=2.0"`
 - psycopg: plain `psycopg`, not `[binary]`/`[c]`
 - As a tool: `DISABLE_SQLALCHEMY_CEXT=1 uv tool install --python python3.14t --no-binary-package
-  sqlalchemy "awto-playwrong[crawl] @ git+https://github.com/awtoau/awto-play"`
+  sqlalchemy "awto-play[crawl] @ git+https://github.com/awtoau/awto-play"`
 - Verify: `python -c "import sys, crawl.db; assert not sys._is_gil_enabled()"`
 
 ## Testing
@@ -348,7 +348,7 @@ own Xvfb (`PH_DISPLAY=xvfb`); pass `--headed` to watch. Every test prints a pass
 | `scripts/ph_waterfall.py` | network waterfall + outlier detection + Cloudflare cache-status summary for one page, via the `capture` op |
 | `scripts/op_latency.py` | per-op duration percentiles from the engine log: the source of the tab timeouts (#29) |
 | `scripts/engine_inspect.py` | read-only heap probe of a running engine (`sys.remote_exec`) |
-| `scripts/cleanup_orphans.py` | finds browsers left by a dead engine; only engine/playwrong profiles can match |
+| `scripts/cleanup_orphans.py` | finds browsers left by a dead engine; only engine/awto-play profiles can match |
 | `scripts/check_docs.py` | docs match code: paths exist, every CLI flag, MCP tool and script documented |
 | `scripts/release.py` | builds, installs each artifact in a clean venv and fetches a page with it before uploading |
 | `scripts/install.py` | deps, `awto-play` on PATH, Claude Code + VS Code MCP registries |

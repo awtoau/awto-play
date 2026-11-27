@@ -1,4 +1,4 @@
-"""doctor.py — preflight for a fresh playwrong install: tells you exactly what is missing and the
+"""doctor.py — preflight for a fresh awto-play install: tells you exactly what is missing and the
 one command that fixes it.
 
 Run this FIRST on a new machine (and whenever the engine "hangs" or the MCP server reports a dead
@@ -262,7 +262,7 @@ def check_engine_port():
 def main():
     _utf8_io()
     os.makedirs(LOGDIR, exist_ok=True)
-    print(f"playwrong doctor — repo {REPO}\n")
+    print(f"awto-play doctor — repo {REPO}\n")
     check_python()
     check_deps()
     check_chrome()
